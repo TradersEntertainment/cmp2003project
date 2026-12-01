@@ -25,32 +25,34 @@ This guide walks through our code in `findfast.cpp` (lines 136–267), piece by 
 
 ### The simplest picture: a cabinet with drawers
 
-Our code keeps a **dictionary**: every word has a number (`network → 17`). Picture a cabinet with 8 drawers:
+Our code keeps a **dictionary**: every word has a number, its `ListId` (`network → 17`). Picture the hash table as a cabinet; a drawer is a **bucket**, and the sheets in one drawer are a **chain**. A new index has no drawers yet; the first `put` creates 8.
 
-1. **Which drawer?** A formula turns the word into a number. The remainder after dividing by the number of drawers is the drawer.
-2. **Inside a drawer:** sheets of paper lie on top of each other. Each sheet holds a word, its number and "the sheet under me". That is a **linked list**.
-3. **Searching:** we never search the whole cabinet. We open only that drawer and look at its few sheets, which is why it is fast.
-4. **When the cabinet is full:** when there are as many sheets as drawers, we get a cabinet with twice as many drawers and move every sheet to its new drawer.
+1. **Which drawer?** A formula, the hash function, turns the word into a big number (not the word's own number 17). The remainder of that number divided by the number of drawers is the drawer.
+2. **Inside a drawer:** sheets of paper lie on top of each other. Each sheet holds a word, its number and the address of the sheet under it (`next`; `nullptr` on the bottom sheet). The drawer only points to its top sheet. That is a **linked list**.
+3. **Searching:** we never search the whole cabinet. We open only that drawer and follow its few sheets from the top, which is why it is fast.
+4. **When the cabinet gets crowded:** before adding a **new** word, if there are already as many sheets as drawers, we first get a cabinet with twice as many drawers and put every sheet into its new drawer. A sheet's drawer can change, because we now divide by the new number. So on average a drawer holds at most one sheet.
 
 | In the code | In the cabinet picture |
 |---|---|
-| `struct Node { Record record; Node* next; }` | A sheet. `record` holds the word and its number (the template's `Record` copies the word for us). `next` is "the sheet under me". |
-| `buckets_`, `bucket_count_`, `count_` | The drawers, how many drawers there are, how many sheets there are |
-| `hash(word)` | The formula: for every letter, `h = h * 31 + letter`. Drawer: `h % bucket_count_` |
-| `find_node(word)` | Open the right drawer and check its sheets one by one |
-| `put` | Word already there? Change its number. Otherwise (grow first if full) put a new sheet on top |
-| `find` | Found: give its number. Not found: do not touch `result` |
-| `erase` | The sheet above must point past it, so we remember the previous sheet (`prev`) |
-| `grow` | Move every sheet (no copying) into a cabinet with twice as many drawers, throw the old one away |
-| `clear` / destructor | Destroy every sheet (read the next one's address first), throw the cabinet away |
+| `struct Node { Record record; Node* next; }` | A sheet. `record` holds the word and its number (the template's `Record` copies the word for us). `next` is the address of the sheet under it (`nullptr` on the bottom sheet). |
+| `buckets_`, `bucket_count_`, `count_` | The drawers (an array with one pointer per drawer, to its top sheet), how many drawers there are, how many sheets there are |
+| `hash(word)` | Start with h = 0; for every character, `h = h * 31 + its code`. Drawer: `h % bucket_count_` |
+| `find_node(word)` | Open the right drawer and check its sheets one by one, from the top |
+| `put` | Word already there? Change its number. Otherwise: if sheets = drawers, grow first; then put a new sheet on top (the front of the list) |
+| `find` | Found: write its number into `result`. Not found: do not touch `result` |
+| `erase` | The sheet above the removed one must now point to the sheet below it. A sheet only knows the sheet under it, so on the way down we remember the previous sheet (`prev`). If the removed sheet is on top, the drawer points to the sheet below it |
+| `grow` | Make a drawer array twice as big (8 the first time) and put every sheet into its new drawer by changing pointers only (no sheet is copied or rebuilt), then give the old array back with `memory::deallocate` |
+| `clear` / destructor | Destroy every sheet (read `next` first: after `destroy` that memory is not ours), give back the drawer array and set the counts to 0. The index itself stays usable |
 
 **Example: `put("data", 9)`**
 
-1. `hash("data")`: d → 100, a → 100·31 + 97 = 3197, t → 3197·31 + 116 = 99223, a → 99223·31 + 97 = **3076010**.
+Start: the table holds 5 words in 8 drawers: security (drawer 0), catalog (1), archive (2), report (4), network (6).
+
+1. `hash("data")` uses the character codes d = 100, a = 97, t = 116. Start with h = 0. After d: 0·31 + 100 = 100. After a: 100·31 + 97 = 3197. After t: 3197·31 + 116 = 99223. After a: 99223·31 + 97 = **3076010**.
 2. 3076010 % 8 = **2**, so drawer 2.
-3. Drawer 2 holds "archive". It also lands in drawer 2: that is a **collision**, and it is fine. "archive" ≠ "data", so "data" is not stored yet.
-4. 5 sheets < 8 drawers, so there is no growth.
-5. The new sheet `[data · 9]` goes on top of drawer 2 (data → archive), and `count_` becomes 6.
+3. Drawer 2 already holds "archive". Two different words in one drawer is a **collision**, and it is fine. "archive" ≠ "data", so "data" is not stored yet.
+4. `count_` is 5 and there are 8 drawers. 5 < 8, so `grow()` is not called.
+5. The new sheet `[data · 9]` goes on top of drawer 2: its `next` is "archive", and drawer 2 now points to it. `count_` becomes 6.
 
 ## 2. What we had to build
 
@@ -81,15 +83,23 @@ The teacher told us that explaining the code matters more than winning the speed
 ## 4. The picture
 
 ```
- buckets_  (an array of 8, 16, 32, ... pointers)
+ buckets_  (an array of 8, 16, 32, ... pointers; here 8, with the real positions of our hash)
  ┌─────┐
- │  0  │──► [ "data"    | 9 ] ──► [ "network" | 17 ] ──► nullptr
+ │  0  │──► [ "security" | … ] ──► nullptr
  ├─────┤
- │  1  │──► nullptr
+ │  1  │──► [ "catalog" | … ] ──► nullptr
  ├─────┤
- │  2  │──► [ "report"  | 3 ] ──► nullptr
+ │  2  │──► [ "data" | 9 ] ──► [ "archive" | … ] ──► nullptr
  ├─────┤
- │ ... │
+ │  3  │──► nullptr
+ ├─────┤
+ │  4  │──► [ "report" | … ] ──► nullptr
+ ├─────┤
+ │  5  │──► nullptr
+ ├─────┤
+ │  6  │──► [ "network" | … ] ──► nullptr
+ ├─────┤
+ │  7  │──► nullptr
  └─────┘
             each box is a Node:  [ Record (word + ListId) | next ]
 ```
@@ -141,7 +151,7 @@ static size_t hash(string_view word) {
 
 - This turns a word into a big number. It is the same formula Java uses for `String.hashCode()`.
 - Example for "abc": h = 0 → 0·31 + 97 = 97 → 97·31 + 98 = 3105 → 3105·31 + 99 = **96354**.
-- Multiplying by 31 makes the **order** of the letters matter, so "ab" and "ba" get different numbers.
+- Multiplying by 31 makes the **order** of the letters matter: hash("ab") = 3105 but hash("ba") = 3135.
 - If the number gets too big for `size_t`, it simply wraps around. For unsigned numbers that is well defined in C++, so it is safe.
 - `static_cast<unsigned char>` makes every character a positive number (0–255), even on compilers where `char` is signed.
 - `static` means the function does not need an object. It only uses its parameter.
@@ -363,7 +373,7 @@ See [TESTING.md](../TESTING.md) for how to run the tests.
 
 **What is a collision and how do you handle it?** Two different words get the same position. We keep all words of a position in a linked list ("separate chaining") and compare the words one by one.
 
-**Why multiply by 31?** So that letter order matters ("ab" ≠ "ba") and every letter affects the result. 31 is a small odd prime and the classic choice (Java's `String.hashCode`).
+**Why multiply by 31?** So that letter order matters (hash("ab") = 3105 but hash("ba") = 3135; just adding the codes would give 195 for both) and every letter affects the result. 31 is a small odd prime and the classic choice (Java's `String.hashCode`).
 
 **What happens when `h * 31` overflows?** `size_t` is unsigned, and unsigned arithmetic in C++ wraps around modulo 2⁶⁴. That is well defined, and we only need the result to be the same every time for the same word.
 

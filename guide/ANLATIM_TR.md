@@ -26,32 +26,34 @@ Bu dosya `findfast.cpp` içindeki kodumuzu (136–267. satırlar) parça parça 
 
 ### En basit hâliyle: çekmeceli dolap
 
-Kodumuz bir **sözlük** tutuyor: her kelimenin bir numarası var (`network → 17`). Bunu 8 çekmeceli bir dolap gibi düşün:
+Kodumuz bir **sözlük** tutuyor: her kelimenin bir numarası, yani `ListId`'si var (`network → 17`). Hash tablosunu bir dolap gibi düşün: her çekmece bir **kova (bucket)**, bir çekmecedeki kâğıtlar ise bir **zincir**dir. Yeni bir indekste henüz çekmece yoktur; ilk `put` 8 çekmece oluşturur.
 
-1. **Hangi çekmece?** Bir formül kelimeyi sayıya çevirir. Çekmece sayısına bölümünden kalan, çekmece numarasıdır.
-2. **Çekmecenin içi:** kâğıtlar üst üste durur. Her kâğıtta kelime, numarası ve "altımdaki kâğıt" yazar. Buna **bağlı liste** denir.
-3. **Arama:** bütün dolabı karıştırmayız. Sadece o çekmeceyi açıp birkaç kâğıda bakarız, bu yüzden hızlıdır.
-4. **Dolap dolunca:** kâğıt sayısı çekmece sayısına ulaşınca iki kat çekmeceli yeni bir dolap alır, kâğıtları yeni yerlerine taşırız.
+1. **Hangi çekmece?** Bir formül, yani hash fonksiyonu, kelimeden büyük bir sayı üretir (bu, kelimenin kendi numarası olan 17 değildir). Bu sayının çekmece sayısına bölümünden kalan, çekmece numarasıdır.
+2. **Çekmecenin içi:** kâğıtlar üst üste durur. Her kâğıtta kelime, numarası ve altındaki kâğıdın adresi (`next`) yazar; en alttaki kâğıtta orada `nullptr` vardır. Çekmecenin kendisi sadece en üstteki kâğıdı gösterir. Buna **bağlı liste** denir.
+3. **Arama:** bütün dolabı karıştırmayız. Sadece o çekmeceyi açıp birkaç kâğıdı en üstten başlayarak izleriz, bu yüzden hızlıdır.
+4. **Dolap kalabalıklaşınca:** **yeni** bir kelime eklemeden önce kâğıt sayısı çekmece sayısına ulaşmışsa, önce iki kat çekmeceli bir dolap alır, her kâğıdı yeni çekmecesine koyarız. Bir kâğıdın çekmecesi değişebilir, çünkü artık yeni sayıya bölüyoruz. Böylece ortalamada çekmece başına en fazla bir kâğıt düşer.
 
 | Kodda | Dolap benzetmesinde |
 |---|---|
-| `struct Node { Record record; Node* next; }` | Bir kâğıt. `record` kelimeyi ve numarasını tutar (şablondaki `Record` kelimeyi bizim için kopyalar). `next`, "altımdaki kâğıt". |
-| `buckets_`, `bucket_count_`, `count_` | Çekmeceler, kaç çekmece olduğu, kaç kâğıt olduğu |
-| `hash(word)` | Formül: her harf için `h = h * 31 + harf`. Çekmece: `h % bucket_count_` |
-| `find_node(word)` | Doğru çekmeceyi aç, kâğıtlara tek tek bak |
-| `put` | Kelime varsa numarasını değiştir. Yoksa (dolap doluysa önce büyüt) yeni kâğıdı en üste koy |
-| `find` | Bulduysa numarasını ver. Bulamadıysa `result`'a dokunma |
-| `erase` | Üstündeki kâğıt artık onu atlasın; bu yüzden bir önceki kâğıdı (`prev`) hatırlarız |
-| `grow` | İki kat çekmeceli dolaba kâğıtları taşı (kopyalamadan), eski dolabı at |
-| `clear` / yıkıcı | Bütün kâğıtları yok et (önce alttakinin adresini oku), dolabı at |
+| `struct Node { Record record; Node* next; }` | Bir kâğıt. `record` kelimeyi ve numarasını tutar (şablondaki `Record` kelimeyi bizim için kopyalar). `next`, altındaki kâğıdın adresi (en alttakinde `nullptr`). |
+| `buckets_`, `bucket_count_`, `count_` | Çekmeceler (her çekmece için en üstteki kâğıdı gösteren bir işaretçi tutan dizi), kaç çekmece olduğu, kaç kâğıt olduğu |
+| `hash(word)` | h = 0 ile başla; her harf için `h = h * 31 + harfin kodu`. Çekmece numarası: `h % bucket_count_` |
+| `find_node(word)` | Doğru çekmeceyi aç, kâğıtlara en üstten başlayarak tek tek bak |
+| `put` | Kelime varsa numarasını değiştir. Yoksa: kâğıt sayısı = çekmece sayısı ise önce büyüt; sonra yeni kâğıdı en üste (listenin başına) koy |
+| `find` | Bulduysa numarasını `result`'a yaz. Bulamadıysa `result`'a dokunma |
+| `erase` | Silinen kâğıdın üstündeki kâğıt artık doğrudan altındakini göstermeli. Bir kâğıt sadece altındakini bilir, bu yüzden aşağı inerken bir önceki kâğıdı (`prev`) hatırlarız. Silinen kâğıt en üstteyse çekmece onun altındakini gösterir |
+| `grow` | İki kat büyük bir çekmece dizisi yap (ilk seferde 8), her kâğıdı sadece işaretçileri değiştirerek yeni çekmecesine koy (hiçbir kâğıt kopyalanmaz ya da yeniden yapılmaz), sonra eski diziyi `memory::deallocate` ile geri ver |
+| `clear` / yıkıcı | Bütün kâğıtları yok et (önce `next`'i oku: `destroy`'dan sonra o bellek bizim değil), çekmece dizisini geri ver, sayaçları 0 yap. İndeksin kendisi kullanılmaya devam eder |
 
 **Örnek: `put("data", 9)`**
 
-1. `hash("data")`: d → 100, a → 100·31 + 97 = 3197, t → 3197·31 + 116 = 99223, a → 99223·31 + 97 = **3076010**.
+Başlangıç: tabloda 8 çekmecede 5 kelime var: security (0. çekmece), catalog (1), archive (2), report (4), network (6).
+
+1. `hash("data")` harf kodlarını kullanır: d = 100, a = 97, t = 116. h = 0 ile başla. d'den sonra: 0·31 + 100 = 100. a'dan sonra: 100·31 + 97 = 3197. t'den sonra: 3197·31 + 116 = 99223. a'dan sonra: 99223·31 + 97 = **3076010**.
 2. 3076010 % 8 = **2**, yani 2. çekmece.
-3. 2. çekmecede "archive" var (o da 2'ye düşüyor: bu bir **çakışma**, sorun değil). "archive" ≠ "data", demek ki "data" henüz yok.
-4. 5 kâğıt < 8 çekmece: büyümeye gerek yok.
-5. Yeni kâğıt `[data · 9]` 2. çekmecenin en üstüne konur (data → archive) ve `count_` 6 olur.
+3. 2. çekmecede zaten "archive" var. İki farklı kelimenin aynı çekmeceye düşmesine **çakışma** denir, sorun değil. "archive" ≠ "data", demek ki "data" henüz yok.
+4. `count_` 5, çekmece sayısı 8. 5 < 8 olduğu için `grow()` çağrılmaz.
+5. Yeni kâğıt `[data · 9]` 2. çekmecenin en üstüne konur: `next`'i "archive" olur ve 2. çekmece artık onu gösterir. `count_` 6 olur.
 
 ## 2. Bizden ne istendi?
 
@@ -87,15 +89,23 @@ Hoca, kodu anlatabilmenin yarışı kazanmaktan daha önemli olduğunu söyledi.
 ## 4. Resim
 
 ```
- buckets_  (8, 16, 32, ... işaretçilik bir dizi)
+ buckets_  (8, 16, 32, ... işaretçilik bir dizi; burada 8, hash'imizin verdiği gerçek konumlarla)
  ┌─────┐
- │  0  │──► [ "data"    | 9 ] ──► [ "network" | 17 ] ──► nullptr
+ │  0  │──► [ "security" | … ] ──► nullptr
  ├─────┤
- │  1  │──► nullptr
+ │  1  │──► [ "catalog" | … ] ──► nullptr
  ├─────┤
- │  2  │──► [ "report"  | 3 ] ──► nullptr
+ │  2  │──► [ "data" | 9 ] ──► [ "archive" | … ] ──► nullptr
  ├─────┤
- │ ... │
+ │  3  │──► nullptr
+ ├─────┤
+ │  4  │──► [ "report" | … ] ──► nullptr
+ ├─────┤
+ │  5  │──► nullptr
+ ├─────┤
+ │  6  │──► [ "network" | … ] ──► nullptr
+ ├─────┤
+ │  7  │──► nullptr
  └─────┘
            her kutu bir Node:  [ Record (kelime + ListId) | next ]
 ```
@@ -147,7 +157,7 @@ static size_t hash(string_view word) {
 
 - Kelimeyi büyük bir sayıya çevirir. Java'nın `String.hashCode()`'u da bu formülü kullanır.
 - "abc" örneği: h = 0 → 0·31 + 97 = 97 → 97·31 + 98 = 3105 → 3105·31 + 99 = **96354**.
-- 31 ile çarpmak harflerin **sırasını** önemli kılar: "ab" ile "ba" farklı sayı verir.
+- 31 ile çarpmak harflerin **sırasını** önemli kılar: hash("ab") = 3105 ama hash("ba") = 3135.
 - Sayı `size_t`'ye sığmayacak kadar büyürse başa sarar (taşma). İşaretsiz sayılarda bu C++'ta tanımlı bir davranıştır, yani güvenlidir.
 - `static_cast<unsigned char>`, `char`'ın işaretli olduğu derleyicilerde bile her harfi pozitif bir sayı (0–255) yapar.
 - `static`: fonksiyonun bir nesneye ihtiyacı yok, sadece parametresini kullanır.
@@ -376,7 +386,7 @@ Testleri nasıl çalıştıracağın: [TESTING_TR.md](../TESTING_TR.md).
 
 **Çakışma nedir, nasıl çözüyorsunuz?** İki farklı kelimenin aynı konumu almasıdır. Aynı konumdaki bütün kelimeleri bir bağlı listede tutuyoruz ("ayrık zincirleme") ve kelimeleri tek tek karşılaştırıyoruz.
 
-**Neden 31 ile çarpıyorsunuz?** Harf sırası önemli olsun ("ab" ≠ "ba") ve her harf sonucu etkilesin diye. 31 küçük, tek bir asal sayı ve klasik seçim (Java'nın `String.hashCode`'u).
+**Neden 31 ile çarpıyorsunuz?** Harf sırası önemli olsun (hash("ab") = 3105 ama hash("ba") = 3135; kodları sadece toplasaydık ikisi de 195 olurdu) ve her harf sonucu etkilesin diye. 31 küçük, tek bir asal sayı ve klasik seçim (Java'nın `String.hashCode`'u).
 
 **`h * 31` taşarsa ne olur?** `size_t` işaretsizdir; C++'ta işaretsiz aritmetik 2⁶⁴'e göre başa sarar. Bu tanımlı bir davranıştır. Bize lazım olan tek şey, aynı kelimenin her seferinde aynı sonucu vermesi.
 

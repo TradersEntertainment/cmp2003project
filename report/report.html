@@ -44,15 +44,16 @@
 <p>An earlier version of ours with compact nodes, a fingerprint byte and an 8-bytes-per-step hash was about 2× faster and used about half the memory. We replaced it because it was much harder to explain.</p>
 
 <h2>2. Layout</h2>
-<pre>buckets_ ──► [0] ──► [ Record("data", 9)    | next ] ──► [ Record("network", 17) | next ] ──► nullptr
-             [1] ──► nullptr
-             [2] ──► [ Record("report", 3)  | next ] ──► nullptr          (8, 16, 32, ... buckets)
+<pre>buckets_ ──► [0] ──► [ Record("security", …) | next ] ──► nullptr
+             [1] ──► [ Record("catalog", …)  | next ] ──► nullptr
+             [2] ──► [ Record("data", 9)     | next ] ──► [ Record("archive", …) | next ] ──► nullptr     (a collision)
+             [3] ──► nullptr        ...        (8, 16, 32, ... buckets; real positions of our hash for 8)
 Node = { Record record;  Node* next; }      Record = { Key word; ListId list; }   (Key owns the characters)</pre>
 
 <h2>3. The functions</h2>
 <table>
   <tr><th style="width:22%">Function</th><th>What it does</th></tr>
-  <tr><td><code>hash(word)</code></td><td>Computes <code>h = h·31 + c</code> over the characters. Unsigned overflow wraps, which is well defined. Character order matters, so "ab" and "ba" differ.</td></tr>
+  <tr><td><code>hash(word)</code></td><td>Computes <code>h = h·31 + c</code> over the characters. Unsigned overflow wraps, which is well defined. Character order matters: hash("ab") = 3105, hash("ba") = 3135.</td></tr>
   <tr><td><code>find_node(word)</code></td><td>Shared, read-only search. Returns <code>nullptr</code> if there is no array; otherwise walks the list at <code>hash % bucket_count_</code> and compares the stored word (<code>record.word.view() == word</code>).</td></tr>
   <tr><td><code>grow()</code></td><td>Allocates 8 buckets the first time, otherwise twice as many. Relinks every node into its new list (saving <code>next</code> first), then frees the old array. No word is copied.</td></tr>
   <tr><td><code>StudentIndex()</code></td><td>Empty: the fields start as <code>nullptr</code>/0, so a new index owns no dynamic memory.</td></tr>

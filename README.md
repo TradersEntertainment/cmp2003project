@@ -25,17 +25,20 @@ Our engine for the **CMP2003 Data Structures FindFast challenge**. The search te
 ## The idea in one picture
 
 ```
-buckets_ ──► [0] ──► [ Record("data", 9)   | next ] ──► [ Record("network", 17) | next ] ──► nullptr
-             [1] ──► nullptr
-             [2] ──► [ Record("report", 3) | next ] ──► nullptr
+buckets_ ──► [0] ──► [ Record("security", …) | next ] ──► nullptr
+             [1] ──► [ Record("catalog", …)  | next ] ──► nullptr
+             [2] ──► [ Record("data", 9)     | next ] ──► [ Record("archive", …) | next ] ──► nullptr
+             [3] ──► nullptr
+             [4] ──► [ Record("report", …)   | next ] ──► nullptr
+             ...                                 (real positions for 8 buckets)
 
 hash(word) = h * 31 + character, for every character
-position   = hash(word) % bucket_count      (8, 16, 32, ... buckets; double when words = buckets)
+position   = hash(word) % bucket_count      (8, 16, 32, ... buckets)
 ```
 
 1. **Each word is one `Node`**: the template's `Record` (its `Key` makes our own copy of the word) plus a `next` pointer.
 2. **`put` / `find` / `erase`** compute the position and walk only that one short list.
-3. **When the table is full** (words = buckets), `grow()` doubles the array and moves every node to its new list.
+3. **Before adding a new word**, if there are already as many words as buckets, `grow()` doubles the array and moves every node to its new list. So on average each list holds at most one word.
 
 ## Build and run
 
