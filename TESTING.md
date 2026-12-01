@@ -47,10 +47,10 @@ The script compiles everything and runs 7 checks, printing `PASS` or `FAIL` for 
 [4/7] Demo: ./findfast --demo
    PASS: output matches the brief
 [5/7] Benchmark at grading scale ...
-     peak_bytes 149281
+     peak_bytes 277027
    PASS: all answers correct
 [6/7] Benchmark on the sample workload ...
-     peak_bytes 32540
+     peak_bytes 54628
    PASS: all answers correct
 [7/7] Our own tests: student_tests.cpp
    PASS: SUMMARY 11/11
@@ -124,8 +124,8 @@ results 3
 Expected: five lines: `build_seconds`, `lookup_seconds`, `update_seconds`, `total_seconds`, `peak_bytes`.
 
 - **No error** means every answer was correct. A wrong answer stops the benchmark with `error: ...`.
-- `peak_bytes` should be **149281** for the first command and **32540** for the second on a 64-bit computer.
-- The times depend on your computer. On ours the first command took about 0.7 ms in total.
+- `peak_bytes` should be **277027** for the first command and **54628** for the second on a 64-bit computer.
+- The times depend on your computer. On ours the first command took about 1.5 ms in total.
 
 ### 3.6 Our own tests
 

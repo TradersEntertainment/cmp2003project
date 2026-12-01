@@ -28,76 +28,84 @@
 </head>
 <body>
 
-<h1>FindFast: Word Index with a Compact Chained Hash Table</h1>
+<h1>FindFast: Word Index with a Chained Hash Table</h1>
 <div class="sub">CMP2003 Data Structures · 2026–2027 Fall · Team: <b>[team name]</b> · Members: <b>[name 1 (student no.)]</b>, <b>[name 2 (student no.)]</b>, <b>[name 3 (student no.)]</b></div>
 
 <h2>1. Structure and why we chose it</h2>
-<p>We implemented a <b>hash table with separate chaining</b>. A hash table answers every operation in expected time that does not depend on the number of stored words, n. A balanced search tree needs about log₂ n string comparisons (≈12 at n = 5,000), and a sorted array needs O(n) shifts per insert. Because the score is a balanced (harmonic) mean of time and peak memory, we designed every byte of the node. We also <b>measured</b> the alternatives rather than guessing: we wrote seven designs that pass all tests and raced them (31 runs each, median, official formula; each ratio is relative to the best of the set below).</p>
-<table>
-  <tr><th>Design (all pass T01–T20)</th><th class="n">bytes/word*</th><th class="n">T</th><th class="n">M</th><th class="n">E</th></tr>
-  <tr class="us"><td>Chained, 14-byte node header with 1-byte fingerprint (submitted)</td><td class="n">35.2</td><td class="n">0.89</td><td class="n">0.93</td><td class="n">9.1</td></tr>
-  <tr><td>Chained, 13-byte node header, no fingerprint</td><td class="n">34.2</td><td class="n">0.81</td><td class="n">0.96</td><td class="n">8.7</td></tr>
-  <tr><td>Open addressing, pointer slots + 1-byte control array, load ≤ 7/8</td><td class="n">36.1</td><td class="n">0.84</td><td class="n">0.88</td><td class="n">8.4</td></tr>
-  <tr><td>Chained, 20-byte header (stored hash, 32-bit length), byte-wise FNV hash</td><td class="n">41.2</td><td class="n">0.76</td><td class="n">0.78</td><td class="n">7.7</td></tr>
-  <tr><td>Typical: nodes holding a <code>Record</code> (+ separate <code>Key</code> buffer), <code>std::hash</code></td><td class="n">59.8</td><td class="n">0.68</td><td class="n">0.54</td><td class="n">6.0</td></tr>
-</table>
-<p class="note">* peak bytes / 5,000 on a 5,000-key workload shaped like <code>data/small.csv</code> (average word length 14.6). T, M, E are means over 16 workloads (100–8,000 keys). Task 1 allows <code>memory::allocate</code> instead of <code>Key</code>/<code>Record</code>; we make the owned copy with the same <code>char_traits&lt;char&gt;::copy</code> that <code>Key</code> uses.</p>
-<p>The design wins for three reasons.</p>
+<p>We implemented a <b>hash table with separate chaining</b>: an array of singly linked lists. A word is stored in the list at position <code>hash(word) % bucket_count</code>, so an operation walks only one short list instead of all n words. On average this gives constant time per operation (plus reading the word), against O(log n) for a balanced tree and O(n) inserts for a sorted array.</p>
+<p>Our main goal was <b>code that every member can explain line by line</b>, so we kept the textbook form:</p>
 <ul>
-  <li><b>One allocation per word holds everything.</b> The link, the list ID, a fingerprint, the length and the characters share one block of 14 + L bytes, with no separate <code>Key</code> buffer.</li>
-  <li><b>A one-byte fingerprint rejects wrong words.</b> A node whose fingerprint differs is skipped after reading one byte, without comparing characters.</li>
-  <li><b>Growth causes no memory spike.</b> <code>rehash</code> parks all nodes on one temporary list through their own links and releases the old bucket array <i>before</i> allocating the new one. The two arrays never coexist, so growing never needs more memory than the new table itself.</li>
+  <li>each node holds the template's <code>Record</code> (its <code>Key</code> makes the owned copy of the word) and a <code>next</code> pointer;</li>
+  <li>the classic hash <code>h = h·31 + c</code>;</li>
+  <li>insertion at the front of the list;</li>
+  <li>erase with a <code>prev</code> pointer;</li>
+  <li>doubling the array when the load factor would exceed 1.</li>
 </ul>
-<p>We swept the maximum load factor (1, 1.5, 2, 2.5, 3, 4) and chose <b>2</b>, the best balance of T and M.</p>
+<p>An earlier version of ours with compact nodes, a fingerprint byte and an 8-bytes-per-step hash was about 2× faster and used about half the memory. We replaced it because it was much harder to explain.</p>
 
 <h2>2. Layout</h2>
-<pre>buckets_ : array of 2^k Node* (bucket = hash &gt;&gt; (64-k), top bits)      grow ×2 when count = 2·buckets
-node     : [ next 8 B ][ ListId 4 B ][ fingerprint 1 B = low 8 hash bits ][ length varint, 1 B if L&lt;128 ][ L chars ]</pre>
-<p>The hash reads 8 characters per step: XOR the block in, multiply by an odd 64-bit constant, then shift-xor; a final avalanche round follows. Equality is checked 8 bytes at a time. All unaligned loads use <code>char_traits&lt;char&gt;::copy</code>, which compiles to one load and avoids undefined behaviour. The length is a varint (7 bits per byte), so any length is supported but short words pay one byte.</p>
+<pre>buckets_ ──► [0] ──► [ Record("data", 9)    | next ] ──► [ Record("network", 17) | next ] ──► nullptr
+             [1] ──► nullptr
+             [2] ──► [ Record("report", 3)  | next ] ──► nullptr          (8, 16, 32, ... buckets)
+Node = { Record record;  Node* next; }      Record = { Key word; ListId list; }   (Key owns the characters)</pre>
 
 <h2>3. The functions</h2>
 <table>
-  <tr><th style="width:23%">Function</th><th>What it does</th></tr>
-  <tr><td><code>StudentIndex()</code></td><td>Sets an empty state: no bucket array, count 0. Nothing is allocated until the first <code>put</code>, so an empty object holds no dynamic memory.</td></tr>
-  <tr><td><code>put(word, list)</code></td><td>Hashes the word and walks its chain. If the word exists, it overwrites the ListId (no duplicate). Otherwise it doubles the table when count = 2·buckets, allocates one node with an <b>owned copy</b> of the characters, and links it at the chain head.</td></tr>
-  <tr><td><code>find(word, result)</code></td><td>Same walk. On a hit it writes <code>result</code> and returns true. On a miss it returns false with <code>result</code> untouched. It never modifies the structure.</td></tr>
-  <tr><td><code>erase(word)</code></td><td>Walks with <code>Node** link</code>, the address of the pointer that leads to the current node. <code>*link = node-&gt;next</code> unlinks the node from any position; the node is then deallocated and the count decremented. A missing word returns false.</td></tr>
-  <tr><td><code>size()</code></td><td>Returns the stored counter (const, O(1)).</td></tr>
-  <tr><td><code>clear()</code></td><td>Frees every chain (reading <code>next</code> before each release), frees the bucket array and resets all fields. It is safe to call twice because <code>deallocate(nullptr)</code> is a no-op, and the object is reusable afterwards.</td></tr>
-  <tr><td><code>~StudentIndex()</code></td><td>Calls <code>clear()</code>, so every byte is released even if the caller never cleared.</td></tr>
-  <tr><td>helpers</td><td><code>hash_of</code>, <code>holds</code> (fingerprint → length → <code>equal_text</code>), <code>make_node</code>/<code>free_chain</code>, <code>word_of</code> (varint decode), <code>rehash</code> (growth without overlap).</td></tr>
+  <tr><th style="width:22%">Function</th><th>What it does</th></tr>
+  <tr><td><code>hash(word)</code></td><td>Computes <code>h = h·31 + c</code> over the characters. Unsigned overflow wraps, which is well defined. Character order matters, so "ab" and "ba" differ.</td></tr>
+  <tr><td><code>find_node(word)</code></td><td>Shared, read-only search. Returns <code>nullptr</code> if there is no array; otherwise walks the list at <code>hash % bucket_count_</code> and compares the stored word (<code>record.word.view() == word</code>).</td></tr>
+  <tr><td><code>grow()</code></td><td>Allocates 8 buckets the first time, otherwise twice as many. Relinks every node into its new list (saving <code>next</code> first), then frees the old array. No word is copied.</td></tr>
+  <tr><td><code>StudentIndex()</code></td><td>Empty: the fields start as <code>nullptr</code>/0, so a new index owns no dynamic memory.</td></tr>
+  <tr><td><code>put(word, list)</code></td><td>If <code>find_node</code> finds the word, it only replaces <code>record.list</code>. Otherwise it grows when <code>count_ ≥ bucket_count_</code>, then <code>memory::make&lt;Node&gt;</code> builds a node (with an owned copy) at the front of its list, and <code>count_</code> goes up by one.</td></tr>
+  <tr><td><code>find(word, result)</code></td><td>Writes <code>result</code> and returns true only on a hit. A miss returns false and leaves <code>result</code> unchanged.</td></tr>
+  <tr><td><code>erase(word)</code></td><td>Walks the list keeping <code>prev</code>. On a match, the bucket (if the node is first) or <code>prev-&gt;next</code> skips the node. <code>memory::destroy</code> frees the node and, through <code>~Key</code>, its characters. A missing word returns false.</td></tr>
+  <tr><td><code>size()</code></td><td>Returns <code>count_</code> (const, O(1)).</td></tr>
+  <tr><td><code>clear()</code> / destructor</td><td><code>clear</code> destroys every node (reading <code>next</code> before each destroy), frees the array and resets all fields. It is safe twice because <code>deallocate(nullptr)</code> does nothing, and the index is reusable afterwards. The destructor calls <code>clear()</code>.</td></tr>
 </table>
 
-<h2>4. Complexity</h2>
-<p>n = number of stored words, L = length of the word passed to the operation, b = number of buckets (n/2 ≤ b ≤ n after the first growth). The expected chain length is ≤ 2 by the load-factor rule.</p>
+<h2 class="page-break">4. Complexity</h2>
+<p>n = number of stored words, L = length of the word in the operation, b = number of buckets (n ≤ b &lt; 2n after the first growth, so the load factor stays ≤ 1).</p>
 <table>
-  <tr><th>Operation</th><th>Expected time</th><th>Worst case</th><th>Extra space</th></tr>
-  <tr><td><code>put</code> (new word)</td><td>O(L) amortised (doubling is O(n + b) every ~n/2 inserts)</td><td>O(n·L)</td><td>14 + L bytes (+1 per extra 7 bits of length)</td></tr>
-  <tr><td><code>put</code> (existing word)</td><td>O(L)</td><td>O(n·L)</td><td>0</td></tr>
-  <tr><td><code>find</code></td><td>O(L)</td><td>O(n·L)</td><td>0</td></tr>
-  <tr><td><code>erase</code></td><td>O(L)</td><td>O(n·L)</td><td>frees 14 + L bytes</td></tr>
+  <tr><th>Operation</th><th>Average time</th><th>Worst case</th><th>Extra space</th></tr>
+  <tr><td><code>put</code> (new word)</td><td>O(L) amortised</td><td>O(n·L)</td><td>32 + L bytes per word</td></tr>
+  <tr><td><code>put</code> (existing word), <code>find</code></td><td>O(L)</td><td>O(n·L)</td><td>0</td></tr>
+  <tr><td><code>erase</code></td><td>O(L)</td><td>O(n·L)</td><td>frees 32 + L bytes</td></tr>
   <tr><td><code>size</code> / constructor</td><td>O(1)</td><td>O(1)</td><td>0</td></tr>
+  <tr><td><code>grow</code></td><td>O(n·L), but only when n doubles</td><td>O(n·L)</td><td>new array of 2b pointers</td></tr>
   <tr><td><code>clear</code> / destructor</td><td>O(n + b)</td><td>O(n + b)</td><td>frees everything</td></tr>
-  <tr><td><b>Total memory</b></td><td colspan="3">Σ(14 + Lᵢ) + 8·b + 40 bytes (the 40 bytes are the <code>StudentIndex</code> object itself). Growth never adds a second bucket array on top of this, because the old and new arrays never coexist.</td></tr>
+  <tr><td><b>Total memory</b></td><td colspan="3">n·32 + ΣL + 8·b + 32 bytes. Each node is 32 bytes: <code>Record</code> 24 + <code>next</code> 8; the characters come from <code>Key</code>; the index object is 32 bytes.</td></tr>
 </table>
-<p>The worst case requires almost all words to fall into one bucket. With our 64-bit hash this did not occur on any family we tested (sequential numbers, shared 19-character prefixes, all 3-letter words, 4,096-character keys). Bucket occupancy matched the uniform model. Keys crafted against the hash could still collide, so the bounds are expected, not guaranteed.</p>
+<p>Growing is amortised O(1) per insert: the array doubles, so across n inserts the nodes are moved at most 8 + 16 + … + n &lt; 2n times in total. The worst case needs almost all words in one list. Up to 100,000 words, the longest list we measured for our key families (term&lt;i&gt;, decimal, hex, shared prefixes) had 5 nodes.</p>
 
 <h2>5. Measurements</h2>
-<p>Machine: Intel Xeon 2.3 GHz, Linux, <code>g++ -std=c++17 -O2</code>. Each value is the median of 31 runs of the template's own <code>--bench</code>. The CSV workloads were generated with the same shape as <code>data/small.csv</code>: one third of the keys are <code>sharedprefixarchive…</code>, 2n lookups (25% misses) and n updates.</p>
+<p>Machine: Intel Xeon 2.3 GHz, Linux, <code>g++ -std=c++17 -O2</code>. Each value is the median of 31 runs of the template's <code>--bench</code>. The CSV workloads have the same shape as <code>data/small.csv</code>: 2n lookups (25% misses) and n updates.</p>
 <table>
   <tr><th>Workload</th><th class="n">build</th><th class="n">lookup</th><th class="n">update</th><th class="n">peak bytes</th><th class="n">bytes/word</th></tr>
-  <tr><td><code>--bench --n 200</code> (400 queries, 200 updates)</td><td class="n">12.3 µs</td><td class="n">7.3 µs</td><td class="n">5.3 µs</td><td class="n">5,389</td><td class="n">26.9</td></tr>
-  <tr><td><code>--bench --n 1500</code></td><td class="n">89.5 µs</td><td class="n">58.4 µs</td><td class="n">41.3 µs</td><td class="n">42,092</td><td class="n">28.1</td></tr>
-  <tr class="us"><td><code>--bench --n 5000 --queries 10000 --updates 5000</code> (grading scale)</td><td class="n">326.4 µs</td><td class="n">180.4 µs</td><td class="n">144.1 µs</td><td class="n">149,281</td><td class="n">29.9</td></tr>
-  <tr><td>CSV, 200 keys</td><td class="n">12.7 µs</td><td class="n">8.8 µs</td><td class="n">7.0 µs</td><td class="n">6,591</td><td class="n">33.0</td></tr>
-  <tr><td>CSV, 1,500 keys</td><td class="n">101.0 µs</td><td class="n">67.5 µs</td><td class="n">42.0 µs</td><td class="n">50,869</td><td class="n">33.9</td></tr>
-  <tr class="us"><td>CSV, 5,000 keys (grading scale)</td><td class="n">382.9 µs</td><td class="n">227.6 µs</td><td class="n">161.6 µs</td><td class="n">176,022</td><td class="n">35.2</td></tr>
-  <tr><td><code>--bench --workload data/small.csv</code> (1,000 keys)</td><td class="n">62.6 µs</td><td class="n">49.8 µs</td><td class="n">31.1 µs</td><td class="n">32,540</td><td class="n">32.5</td></tr>
+  <tr><td><code>--bench --n 200</code></td><td class="n">22.8 µs</td><td class="n">10.0 µs</td><td class="n">9.4 µs</td><td class="n">10,185</td><td class="n">50.9</td></tr>
+  <tr><td><code>--bench --n 1500</code></td><td class="n">163.5 µs</td><td class="n">88.4 µs</td><td class="n">69.9 µs</td><td class="n">78,716</td><td class="n">52.5</td></tr>
+  <tr class="us"><td><code>--bench --n 5000 --queries 10000 --updates 5000</code> (grading scale)</td><td class="n">558.5 µs</td><td class="n">289.5 µs</td><td class="n">315.0 µs</td><td class="n">277,027</td><td class="n">55.4</td></tr>
+  <tr><td><code>--bench --workload data/small.csv</code> (1,000 words)</td><td class="n">128.7 µs</td><td class="n">68.6 µs</td><td class="n">48.2 µs</td><td class="n">54,628</td><td class="n">54.6</td></tr>
+  <tr class="us"><td>CSV, 5,000 words (grading scale)</td><td class="n">744.0 µs</td><td class="n">312.5 µs</td><td class="n">223.2 µs</td><td class="n">298,782</td><td class="n">59.8</td></tr>
 </table>
-<p>A byte-exact model of our layout (Σ(14 + L) + 8·4096 + 40) predicts the 5,000-key CSV peak as 176,022 bytes, exactly the measured value. That is about 35 bytes per word, 14.6 of which are the characters themselves. On the same workload the typical <code>Record</code>-node design measured 298,782 bytes, and open addressing over a <code>Record</code> array measured 674,190 bytes.</p>
+<p>The memory formula predicts the 5,000-word CSV peak exactly: 5,000·32 + 73,214 characters + 8,192·8 + 32 = 298,782 bytes.</p>
 
 <h2>6. Testing</h2>
-<p><b>Public suite:</b> <code>--test all</code> passes 20/20 at scales 1–20,000 with 6 seeds. It builds without warnings in our region under <code>-Wall -Wextra -pedantic</code>, with both g++ and clang++, and is clean under AddressSanitizer + UndefinedBehaviorSanitizer. <b>Our tests</b> (<code>student_tests.cpp</code>, 11 groups, 11/11, sanitizer-clean) cover: the empty word; prefix chains across the varint boundaries 127/128 and 16,383/16,384 (up to 70,000 characters); 200,000-character words differing in the first, middle or last byte; bytes 0 and 0xFF inside words; ListId 0 and 2³²−1; caller buffers changed after <code>put</code>; <code>clear</code>, reuse and destruction with exact tracked-memory checks; read-only lookups; a 1.4-million-operation differential test against <code>std::map</code> (6 seeds, 4 key shapes); 200,000 keys; and the search engine on top of the index. A script also confirms that every byte outside the marked region is identical to the template.</p>
+<p><b>Public suite:</b> <code>--test all</code> passes 20/20 at scales from 1 to 300,000 with many seeds. It compiles without warnings in our region under <code>-Wall -Wextra -pedantic</code> with g++ and clang++, and is clean under AddressSanitizer + UndefinedBehaviorSanitizer.</p>
+<p><b>Our tests</b> (<code>student_tests.cpp</code>, 11/11, sanitizer-clean) cover:</p>
+<ul>
+  <li>the empty word;</li>
+  <li>prefix chains up to 70,000 characters;</li>
+  <li>200,000-character words differing in one byte;</li>
+  <li>bytes 0 and 0xFF inside words;</li>
+  <li>ListId 0 and 2³²−1;</li>
+  <li>caller buffers changed after <code>put</code>;</li>
+  <li><code>clear</code>, reuse and destruction with exact tracked-memory checks;</li>
+  <li>read-only lookups;</li>
+  <li>a 1.4-million-operation differential test against <code>std::map</code>;</li>
+  <li>200,000 keys;</li>
+  <li>the search engine on top of the index.</li>
+</ul>
+<p><code>run_tests.sh</code> / <code>run_tests.bat</code> run every check with one command.</p>
 
 </body>
 </html>

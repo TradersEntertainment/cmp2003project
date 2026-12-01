@@ -1,41 +1,41 @@
-# FindFast: Compact Chained Hash Table
+# FindFast: A Simple Chained Hash Table
 
-Our engine for the **CMP2003 Data Structures FindFast challenge**. The search template needs a word → list-ID index (`StudentIndex`). We built it as a hash table with separate chaining, tuned for the contest score: a balanced (harmonic) mean of speed and **peak** memory.
+Our engine for the **CMP2003 Data Structures FindFast challenge**. The search template needs a word → list-ID index (`StudentIndex`). We built it as a **hash table with separate chaining**, written in the simplest textbook form, because explaining the code matters more than speed.
 
 | | Result |
 |---|---|
-| Public tests | **20/20** at scales 1–20,000, 6 seeds; clean under AddressSanitizer + UBSan; g++ and clang++ |
+| Public tests | **20/20** at scales 1–300,000; clean under AddressSanitizer + UBSan; g++ and clang++ |
 | Our extra tests | **11/11** (`student_tests.cpp`) |
-| Memory at 5,000 keys | **≈35 bytes per word**, of which ≈14.6 are the word itself (176,022 bytes peak) |
-| Speed at 5,000 keys | build 0.38 ms · 10,000 lookups 0.23 ms · 5,000 updates 0.16 ms |
-| Against typical designs | 1.7× less memory than `Record` nodes, 3.8× less than a `Record` array |
+| Code size | about 120 lines in the student region, with no tricks |
+| Speed at 5,000 keys | build 0.56 ms · 10,000 lookups 0.29 ms · 5,000 updates 0.32 ms |
+| Memory at 5,000 keys | 277,027 bytes peak (32-byte node + the word's characters + 8 bytes per bucket) |
 
 ## Documents
 
 | File | What it is |
 |---|---|
-| [`TESTING.md`](TESTING.md) · [`TESTING_TR.md`](TESTING_TR.md) | **How to test it on your computer**, step by step (English · Türkçe) |
-| [`guide/EXPLANATION.md`](guide/EXPLANATION.md) | **Start here to understand the code.** Every part explained, with complexity, memory model, rule checklist and oral-exam Q&A |
+| [`guide/EXPLANATION.md`](guide/EXPLANATION.md) | **Start here.** The code piece by piece with line numbers, complexity, memory and oral-exam Q&A |
 | [`guide/ANLATIM_TR.md`](guide/ANLATIM_TR.md) | The same guide in Turkish (Türkçe anlatım) |
 | [`guide/interactive.html`](guide/interactive.html) | Interactive animation of put/find/erase/clear and growth, English and Turkish (download and open in a browser) |
+| [`TESTING.md`](TESTING.md) · [`TESTING_TR.md`](TESTING_TR.md) | How to test it on your computer, step by step (English · Türkçe) |
 | [`report/report.pdf`](report/report.pdf) | The 2-page report for submission (source: `report/report.html`) |
 | [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md) | Contribution statement (fill in names) |
-| [`research/`](research) | The designs we raced, the tools and the raw benchmark results |
+| [`research/`](research) | Earlier speed experiments, including the faster but harder-to-explain first version |
 
 ## The idea in one picture
 
 ```
-buckets_ ──► [0] ──► node ──► node ──► nullptr        bucket  = top bits of a 64-bit hash
-             [1] ──► nullptr                          grow ×2 when words = 2 × buckets
-             [2] ──► node ──► nullptr
+buckets_ ──► [0] ──► [ Record("data", 9)   | next ] ──► [ Record("network", 17) | next ] ──► nullptr
+             [1] ──► nullptr
+             [2] ──► [ Record("report", 3) | next ] ──► nullptr
 
-node = ONE tracked allocation of 14 + L bytes:
-[ next 8 ][ list ID 4 ][ fingerprint 1 ][ length 1 (varint) ][ the L characters ]
+hash(word) = h * 31 + character, for every character
+position   = hash(word) % bucket_count      (8, 16, 32, ... buckets; double when words = buckets)
 ```
 
-1. **Everything for a word lives in one block.** There is no separate key buffer and no padding.
-2. **A one-byte fingerprint** skips wrong words in a chain without comparing characters.
-3. **Growth without a memory spike.** The old bucket array is released *before* the new one is allocated, so growing never needs two arrays at once.
+1. **Each word is one `Node`**: the template's `Record` (its `Key` makes our own copy of the word) plus a `next` pointer.
+2. **`put` / `find` / `erase`** compute the position and walk only that one short list.
+3. **When the table is full** (words = buckets), `grow()` doubles the array and moves every node to its new list.
 
 ## Build and run
 
@@ -73,6 +73,6 @@ TESTING.md            step-by-step local testing (TESTING_TR.md: Turkish)
 CONTRIBUTIONS.md      contribution statement
 guide/                explanation in English and Turkish
 report/               2-page report (HTML source + PDF)
-research/             design variants, benchmark tools, results
+research/             earlier speed experiments, benchmark tools, results
 data/, docs/          sample workload and documents from the template
 ```

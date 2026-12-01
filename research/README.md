@@ -1,5 +1,7 @@
 # Research: How We Chose the Design
 
+> **Note:** The submitted `findfast.cpp` now uses the **simple** chained hash table (`variants/simple_submitted.hpp`). The teacher said that explaining the code matters more than winning the speed race. This folder keeps our earlier speed experiments. `variants/fast_version_v1.hpp` is the faster first submission (about 2× faster and about half the memory, but much harder to explain). On the benchmarks below, the simple version behaves like `c1_typical_chain`.
+
 This folder holds everything we used to choose and tune `StudentIndex`. Nothing here is part of the submission. It is the evidence behind the choice.
 
 ## Designs we raced

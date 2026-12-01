@@ -47,10 +47,10 @@ Betik her şeyi derler ve 7 kontrol yapar; her birinin sonunda `PASS` ya da `FAI
 [4/7] Demo: ./findfast --demo
    PASS: output matches the brief
 [5/7] Benchmark at grading scale ...
-     peak_bytes 149281
+     peak_bytes 277027
    PASS: all answers correct
 [6/7] Benchmark on the sample workload ...
-     peak_bytes 32540
+     peak_bytes 54628
    PASS: all answers correct
 [7/7] Our own tests: student_tests.cpp
    PASS: SUMMARY 11/11
@@ -124,8 +124,8 @@ results 3
 Beklenen: beş satır: `build_seconds`, `lookup_seconds`, `update_seconds`, `total_seconds`, `peak_bytes`.
 
 - **Hata yoksa** bütün cevaplar doğrudur. Yanlış bir cevap ölçümü `error: ...` ile durdurur.
-- 64 bitlik bir bilgisayarda `peak_bytes` ilk komutta **149281**, ikincisinde **32540** olmalı.
-- Süreler bilgisayara göre değişir. Bizde ilk komutun toplam süresi yaklaşık 0,7 ms.
+- 64 bitlik bir bilgisayarda `peak_bytes` ilk komutta **277027**, ikincisinde **54628** olmalı.
+- Süreler bilgisayara göre değişir. Bizde ilk komutun toplam süresi yaklaşık 1,5 ms.
 
 ### 3.6 Kendi testlerimiz
 
