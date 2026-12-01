@@ -23,6 +23,35 @@ This guide walks through our code in `findfast.cpp` (lines 136–267), piece by 
 
 > "We built a **hash table with separate chaining**. The table is an array of linked lists. To store a word, we compute a number from it with the classic hash `h = h * 31 + character`, take that number modulo the array length, and put the word at the front of that linked list. Each list node holds the template's `Record`, so the word is copied and owned by us. When the number of words reaches the array length, we double the array and move every node to its new list. That keeps the lists very short, so `put`, `find` and `erase` take constant time on average, plus the time to read the word."
 
+### The simplest picture: a cabinet with drawers
+
+Our code keeps a **dictionary**: every word has a number (`network → 17`). Picture a cabinet with 8 drawers:
+
+1. **Which drawer?** A formula turns the word into a number. The remainder after dividing by the number of drawers is the drawer.
+2. **Inside a drawer:** sheets of paper lie on top of each other. Each sheet holds a word, its number and "the sheet under me". That is a **linked list**.
+3. **Searching:** we never search the whole cabinet. We open only that drawer and look at its few sheets, which is why it is fast.
+4. **When the cabinet is full:** when there are as many sheets as drawers, we get a cabinet with twice as many drawers and move every sheet to its new drawer.
+
+| In the code | In the cabinet picture |
+|---|---|
+| `struct Node { Record record; Node* next; }` | A sheet. `record` holds the word and its number (the template's `Record` copies the word for us). `next` is "the sheet under me". |
+| `buckets_`, `bucket_count_`, `count_` | The drawers, how many drawers there are, how many sheets there are |
+| `hash(word)` | The formula: for every letter, `h = h * 31 + letter`. Drawer: `h % bucket_count_` |
+| `find_node(word)` | Open the right drawer and check its sheets one by one |
+| `put` | Word already there? Change its number. Otherwise (grow first if full) put a new sheet on top |
+| `find` | Found: give its number. Not found: do not touch `result` |
+| `erase` | The sheet above must point past it, so we remember the previous sheet (`prev`) |
+| `grow` | Move every sheet (no copying) into a cabinet with twice as many drawers, throw the old one away |
+| `clear` / destructor | Destroy every sheet (read the next one's address first), throw the cabinet away |
+
+**Example: `put("data", 9)`**
+
+1. `hash("data")`: d → 100, a → 100·31 + 97 = 3197, t → 3197·31 + 116 = 99223, a → 99223·31 + 97 = **3076010**.
+2. 3076010 % 8 = **2**, so drawer 2.
+3. Drawer 2 holds "archive". It also lands in drawer 2: that is a **collision**, and it is fine. "archive" ≠ "data", so "data" is not stored yet.
+4. 5 sheets < 8 drawers, so there is no growth.
+5. The new sheet `[data · 9]` goes on top of drawer 2 (data → archive), and `count_` becomes 6.
+
 ## 2. What we had to build
 
 The search engine in the template maps every word to a *list ID* (a `uint32_t`). We wrote only that map, the class `StudentIndex`:

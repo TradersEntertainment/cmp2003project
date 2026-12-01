@@ -74,6 +74,25 @@ pre.out b{color:var(--ok)}
 .mrow .exp code{color:var(--ink)}
 @media (max-width:700px){.mrow{grid-template-columns:minmax(0,1fr)}}
 .callout{border-left:3px solid var(--warn);background:var(--warn-soft);padding:8px 12px;border-radius:4px;font-size:13.5px;color:var(--ink)}
+/* plain-words section */
+.plain h3{margin-top:6px}
+.plain .lede{max-width:72ch}
+.analogy{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.card .num{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-family:var(--f-display);font-size:14px}
+.card h4{margin:0;font-family:var(--f-display);font-size:15px}
+.card p{color:var(--muted);font-size:14px}
+.cabinet{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:10px}
+.drawer{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px;display:flex;flex-direction:column;gap:4px;min-height:62px;min-width:0}
+.drawer .dn{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.drawer.hot{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.sheet{font-family:var(--f-mono);font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:2px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet.new{background:var(--accent-soft);border-color:var(--accent);font-weight:600}
+@media (max-width:820px){.cabinet{grid-template-columns:repeat(4,minmax(0,1fr))}}
+table.pieces td:first-child{white-space:nowrap}
+@media (max-width:700px){table.pieces td:first-child{white-space:normal}}
+table.pieces td{vertical-align:top}
+ol.walk{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px;max-width:80ch}
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 :root[data-os="mac"] .os-win,:root[data-os="linux"] .os-win{display:none!important}
 :root:not([data-os="mac"]) .os-mac{display:none!important}
@@ -224,6 +243,67 @@ details p{color:var(--muted);padding-top:6px;max-width:72ch}
       <button type="button" id="lang-tr" aria-pressed="false">Türkçe</button>
     </div>
   </header>
+
+  <section class="section plain" id="plain">
+    <h2><span class="en">In plain words</span><span class="tr">Basit anlatım</span></h2>
+    <p class="lede"><span class="en">Our code keeps a <b>dictionary</b>: every word has a number, for example <code>network → 17</code>. The search engine asks it: "what is the number of <i>network</i>?"</span><span class="tr">Kodumuz bir <b>sözlük</b> tutuyor: her kelimenin bir numarası var, örneğin <code>network → 17</code>. Arama motoru ona "<i>network</i>'ün numarası ne?" diye soruyor.</span></p>
+
+    <h3><span class="en">Picture a cabinet with drawers</span><span class="tr">Çekmeceli bir dolap düşün</span></h3>
+    <div class="analogy">
+      <div class="card"><span class="num">1</span><h4><span class="en">Which drawer?</span><span class="tr">Hangi çekmece?</span></h4>
+        <p><span class="en">A formula turns the word into a number. The remainder after dividing by the number of drawers is the drawer: <code>"data"</code> → drawer 2.</span><span class="tr">Bir formül kelimeyi sayıya çevirir. Çekmece sayısına bölümünden kalan, çekmece numarasıdır: <code>"data"</code> → 2. çekmece.</span></p></div>
+      <div class="card"><span class="num">2</span><h4><span class="en">Inside a drawer</span><span class="tr">Çekmecenin içi</span></h4>
+        <p><span class="en">Sheets of paper lie on top of each other. Each sheet holds a word, its number, and "the sheet under me". That is a <b>linked list</b>.</span><span class="tr">Kâğıtlar üst üste durur. Her kâğıtta bir kelime, numarası ve "altımdaki kâğıt" yazar. Buna <b>bağlı liste</b> denir.</span></p></div>
+      <div class="card"><span class="num">3</span><h4><span class="en">Searching</span><span class="tr">Arama</span></h4>
+        <p><span class="en">We never search the whole cabinet. We open only the word's drawer and look at its few sheets. That is why it is fast.</span><span class="tr">Bütün dolabı asla karıştırmayız. Sadece kelimenin çekmecesini açıp içindeki birkaç kâğıda bakarız. Hızlı olmasının sebebi bu.</span></p></div>
+      <div class="card"><span class="num">4</span><h4><span class="en">When the cabinet is full</span><span class="tr">Dolap dolunca</span></h4>
+        <p><span class="en">When there are as many sheets as drawers, we get a cabinet with twice as many drawers and move every sheet to its new drawer. Each drawer keeps only a few sheets.</span><span class="tr">Kâğıt sayısı çekmece sayısına ulaşınca iki kat çekmeceli bir dolap alıp her kâğıdı yeni çekmecesine taşırız. Her çekmecede hep az kâğıt kalır.</span></p></div>
+    </div>
+
+    <div class="cabinet" aria-label="Example cabinet with 8 drawers">
+      <div class="drawer"><span class="dn">0</span><span class="sheet">security</span></div>
+      <div class="drawer"><span class="dn">1</span><span class="sheet">catalog</span></div>
+      <div class="drawer hot"><span class="dn">2</span><span class="sheet new">data · 9</span><span class="sheet">archive</span></div>
+      <div class="drawer"><span class="dn">3</span></div>
+      <div class="drawer"><span class="dn">4</span><span class="sheet">report</span></div>
+      <div class="drawer"><span class="dn">5</span></div>
+      <div class="drawer"><span class="dn">6</span><span class="sheet">network</span></div>
+      <div class="drawer"><span class="dn">7</span></div>
+    </div>
+    <p class="fine"><span class="en">The same cabinet as in the example below, after <code>put("data", 9)</code>. "data" and "archive" share drawer 2: that is a <b>collision</b>, and it is fine.</span><span class="tr">Aşağıdaki örnekteki dolap, <code>put("data", 9)</code> sonrasında. "data" ile "archive" aynı 2. çekmecede: buna <b>çakışma</b> denir ve sorun değildir.</span></p>
+
+    <h3><span class="en">The pieces of the code</span><span class="tr">Kodun parçaları</span></h3>
+    <div class="tbl"><table class="pieces">
+      <tr><th><span class="en">In the code</span><span class="tr">Kodda</span></th><th><span class="en">In the cabinet picture</span><span class="tr">Dolap benzetmesinde</span></th></tr>
+      <tr><td><code>struct Node { Record record; Node* next; }</code></td><td><span class="en">A sheet. <code>record</code> holds the word and its number, and the template's <code>Record</code> copies the word for us. <code>next</code> is "the sheet under me".</span><span class="tr">Bir kâğıt. <code>record</code> kelimeyi ve numarasını tutar; şablondaki <code>Record</code> kelimeyi bizim için kopyalar. <code>next</code>, "altımdaki kâğıt".</span></td></tr>
+      <tr><td><code>buckets_</code>, <code>bucket_count_</code>, <code>count_</code></td><td><span class="en">The drawers, how many drawers there are, how many sheets there are.</span><span class="tr">Çekmeceler, kaç çekmece olduğu, kaç kâğıt olduğu.</span></td></tr>
+      <tr><td><code>hash(word)</code></td><td><span class="en">The formula: for every letter, <code>h = h * 31 + letter</code>. The drawer is <code>h % bucket_count_</code>. Multiplying by 31 makes letter order matter ("ab" ≠ "ba").</span><span class="tr">Formül: her harf için <code>h = h * 31 + harf</code>. Çekmece <code>h % bucket_count_</code>. 31 ile çarpmak harf sırasını önemli kılar ("ab" ≠ "ba").</span></td></tr>
+      <tr><td><code>find_node(word)</code></td><td><span class="en">Open the right drawer and check its sheets one by one. Return the sheet, or "not here". <code>put</code> and <code>find</code> both use it.</span><span class="tr">Doğru çekmeceyi aç, kâğıtlara tek tek bak. Kâğıdı döndür ya da "yok" de. <code>put</code> ve <code>find</code> bunu ortak kullanır.</span></td></tr>
+      <tr><td><code>put(word, list)</code></td><td><span class="en">Word already there? Only change its number. Otherwise grow the cabinet if it is full, put a new sheet on <b>top</b> of the drawer, and count one more.</span><span class="tr">Kelime zaten var mı? Sadece numarasını değiştir. Yoksa dolap doluysa büyüt, yeni kâğıdı çekmecenin <b>en üstüne</b> koy ve sayacı bir artır.</span></td></tr>
+      <tr><td><code>find(word, result)</code></td><td><span class="en">Found: give its number and say yes. Not found: say no and do not touch <code>result</code>.</span><span class="tr">Bulduysa: numarasını ver ve evet de. Bulamadıysa: hayır de ve <code>result</code>'a dokunma.</span></td></tr>
+      <tr><td><code>erase(word)</code></td><td><span class="en">To pull a sheet out, the sheet <b>above</b> it must now point past it. So we remember the previous sheet (<code>prev</code>). If the sheet is on top, the drawer itself points past it. Then the sheet is destroyed and we count one less.</span><span class="tr">Bir kâğıdı çekip çıkarmak için <b>üstündeki</b> kâğıdın artık onu atlaması gerekir. Bu yüzden bir önceki kâğıdı (<code>prev</code>) hatırlarız. Kâğıt en üstteyse çekmecenin kendisi onu atlar. Sonra kâğıt yok edilir ve sayaç bir azalır.</span></td></tr>
+      <tr><td><code>grow()</code></td><td><span class="en">Get a cabinet with twice as many drawers (8 the first time) and move every sheet to its new drawer. Sheets are moved, not copied. Then throw the old cabinet away.</span><span class="tr">İki kat çekmeceli bir dolap al (ilk seferde 8) ve her kâğıdı yeni çekmecesine taşı. Kâğıtlar kopyalanmaz, taşınır. Sonra eski dolabı at.</span></td></tr>
+      <tr><td><code>clear()</code> / <span class="en">destructor</span><span class="tr">yıkıcı</span></td><td><span class="en">Destroy every sheet, then throw the cabinet away. Before destroying a sheet, read where the next one is, or that address is lost. The destructor just calls <code>clear()</code>.</span><span class="tr">Bütün kâğıtları yok et, sonra dolabı at. Bir kâğıdı yok etmeden önce alttakinin nerede olduğunu oku, yoksa o adres de kaybolur. Yıkıcı sadece <code>clear()</code>'ı çağırır.</span></td></tr>
+    </table></div>
+
+    <h3><span class="en">Example: <code>put("data", 9)</code></span><span class="tr">Örnek: <code>put("data", 9)</code></span></h3>
+    <ol class="walk">
+      <li><span class="en"><code>hash("data")</code>: d → 100, a → 100·31 + 97 = 3197, t → 3197·31 + 116 = 99223, a → 99223·31 + 97 = <b>3076010</b>.</span><span class="tr"><code>hash("data")</code>: d → 100, a → 100·31 + 97 = 3197, t → 3197·31 + 116 = 99223, a → 99223·31 + 97 = <b>3076010</b>.</span></li>
+      <li><span class="en">3076010 % 8 = <b>2</b>, so drawer 2.</span><span class="tr">3076010 % 8 = <b>2</b>, yani 2. çekmece.</span></li>
+      <li><span class="en">Drawer 2 holds "archive". "archive" ≠ "data", so "data" is not stored yet.</span><span class="tr">2. çekmecede "archive" var. "archive" ≠ "data", demek ki "data" henüz yok.</span></li>
+      <li><span class="en">5 sheets &lt; 8 drawers, so there is room and no growth.</span><span class="tr">5 kâğıt &lt; 8 çekmece: yer var, büyümeye gerek yok.</span></li>
+      <li><span class="en">The new sheet <b>[data · 9]</b> goes on top of drawer 2 (data → archive), and <code>count_</code> becomes 6.</span><span class="tr">Yeni kâğıt <b>[data · 9]</b> 2. çekmecenin en üstüne konur (data → archive) ve <code>count_</code> 6 olur.</span></li>
+    </ol>
+    <p class="fine"><span class="en">Try it in the demo below: type a word and press <code>put</code>.</span><span class="tr">Aşağıdaki demoda dene: bir kelime yaz ve <code>put</code>'a bas.</span></p>
+
+    <h3><span class="en">The three questions you will most likely get</span><span class="tr">En çok sorulacak üç soru</span></h3>
+    <div class="analogy">
+      <div class="card"><h4><span class="en">"Why a hash table?"</span><span class="tr">"Neden hash tablosu?"</span></h4><p><span class="en">On average every operation takes constant time, because we look at only one short list. A tree is slower (O(log n)) and its code is longer.</span><span class="tr">Ortalamada her işlem sabit sürede biter, çünkü sadece tek bir kısa listeye bakarız. Ağaç daha yavaştır (O(log n)) ve kodu daha uzundur.</span></p></div>
+      <div class="card"><h4><span class="en">"Two words in the same drawer?"</span><span class="tr">"İki kelime aynı çekmeceye düşerse?"</span></h4><p><span class="en">That is a collision, and it is normal. Both stay in the same list, and we compare the words one by one.</span><span class="tr">Buna çakışma denir, normaldir. İkisi aynı listede durur ve kelimeleri tek tek karşılaştırırız.</span></p></div>
+      <div class="card"><h4><span class="en">"How is memory given back?"</span><span class="tr">"Bellek nasıl geri veriliyor?"</span></h4><p><span class="en"><code>memory::destroy(node)</code> frees the sheet and the copy of its word. <code>clear()</code> frees everything and the cabinet. Calling it twice is safe, because the second time there is nothing left.</span><span class="tr"><code>memory::destroy(node)</code> kâğıdı ve içindeki kelime kopyasını siler. <code>clear()</code> hepsini ve dolabı siler. İki kez çağrılması güvenlidir, çünkü ikinci seferde silinecek bir şey kalmamıştır.</span></p></div>
+    </div>
+  </section>
+
 
   <section class="panel controls" aria-label="Controls">
     <form class="row" id="op-form">

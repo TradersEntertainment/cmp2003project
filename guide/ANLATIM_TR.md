@@ -24,6 +24,35 @@ Bu dosya `findfast.cpp` içindeki kodumuzu (136–267. satırlar) parça parça 
 
 > "**Zincirli bir hash tablosu** (separate chaining) yaptık. Tablo, bağlı listelerden oluşan bir dizi. Bir kelimeyi saklamak için önce klasik `h = h * 31 + harf` formülüyle kelimeden bir sayı hesaplıyoruz. Bu sayının dizi uzunluğuna göre modunu alıyoruz ve kelimeyi o listenin başına ekliyoruz. Her liste düğümü şablondaki `Record`'u tutuyor, böylece kelime kopyalanıyor ve sahibi biz oluyoruz. Kelime sayısı dizi uzunluğuna ulaşınca diziyi iki katına çıkarıp her düğümü yeni listesine taşıyoruz. Böylece listeler çok kısa kalıyor ve `put`, `find`, `erase` ortalamada sabit sürede, artı kelimeyi okuma süresinde çalışıyor."
 
+### En basit hâliyle: çekmeceli dolap
+
+Kodumuz bir **sözlük** tutuyor: her kelimenin bir numarası var (`network → 17`). Bunu 8 çekmeceli bir dolap gibi düşün:
+
+1. **Hangi çekmece?** Bir formül kelimeyi sayıya çevirir. Çekmece sayısına bölümünden kalan, çekmece numarasıdır.
+2. **Çekmecenin içi:** kâğıtlar üst üste durur. Her kâğıtta kelime, numarası ve "altımdaki kâğıt" yazar. Buna **bağlı liste** denir.
+3. **Arama:** bütün dolabı karıştırmayız. Sadece o çekmeceyi açıp birkaç kâğıda bakarız, bu yüzden hızlıdır.
+4. **Dolap dolunca:** kâğıt sayısı çekmece sayısına ulaşınca iki kat çekmeceli yeni bir dolap alır, kâğıtları yeni yerlerine taşırız.
+
+| Kodda | Dolap benzetmesinde |
+|---|---|
+| `struct Node { Record record; Node* next; }` | Bir kâğıt. `record` kelimeyi ve numarasını tutar (şablondaki `Record` kelimeyi bizim için kopyalar). `next`, "altımdaki kâğıt". |
+| `buckets_`, `bucket_count_`, `count_` | Çekmeceler, kaç çekmece olduğu, kaç kâğıt olduğu |
+| `hash(word)` | Formül: her harf için `h = h * 31 + harf`. Çekmece: `h % bucket_count_` |
+| `find_node(word)` | Doğru çekmeceyi aç, kâğıtlara tek tek bak |
+| `put` | Kelime varsa numarasını değiştir. Yoksa (dolap doluysa önce büyüt) yeni kâğıdı en üste koy |
+| `find` | Bulduysa numarasını ver. Bulamadıysa `result`'a dokunma |
+| `erase` | Üstündeki kâğıt artık onu atlasın; bu yüzden bir önceki kâğıdı (`prev`) hatırlarız |
+| `grow` | İki kat çekmeceli dolaba kâğıtları taşı (kopyalamadan), eski dolabı at |
+| `clear` / yıkıcı | Bütün kâğıtları yok et (önce alttakinin adresini oku), dolabı at |
+
+**Örnek: `put("data", 9)`**
+
+1. `hash("data")`: d → 100, a → 100·31 + 97 = 3197, t → 3197·31 + 116 = 99223, a → 99223·31 + 97 = **3076010**.
+2. 3076010 % 8 = **2**, yani 2. çekmece.
+3. 2. çekmecede "archive" var (o da 2'ye düşüyor: bu bir **çakışma**, sorun değil). "archive" ≠ "data", demek ki "data" henüz yok.
+4. 5 kâğıt < 8 çekmece: büyümeye gerek yok.
+5. Yeni kâğıt `[data · 9]` 2. çekmecenin en üstüne konur (data → archive) ve `count_` 6 olur.
+
 ## 2. Bizden ne istendi?
 
 Şablondaki arama motoru her kelimeyi bir **liste numarasına** (`uint32_t`) eşler. Biz yalnızca bu eşlemeyi yapan sınıfı, `StudentIndex`'i yazdık:
