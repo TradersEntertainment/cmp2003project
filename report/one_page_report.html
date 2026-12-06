@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FindFast Data Structure and Complexity Report</title>
+<style>
+  @page { size: A4; margin: 8mm 11mm 7mm 11mm; }
+  :root { --ink: #111827; --muted: #4b5563; --line: #c7ced8; --accent: #1f3f8f; --soft: #eef2f8; }
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Arial, "Segoe UI", sans-serif; color: var(--ink); font-size: 8.5pt; line-height: 1.26; margin: 0; }
+  h1 { font-size: 13.5pt; margin: 0 0 0.8mm; }
+  h2 { font-size: 9.6pt; margin: 1.7mm 0 0.6mm; color: var(--accent); border-bottom: 0.5pt solid var(--line); padding-bottom: 0.4mm; }
+  p { margin: 0 0 1.2mm; }
+  table { border-collapse: collapse; width: 100%; margin: 0.5mm 0 1mm; font-size: 8.1pt; }
+  th, td { text-align: left; padding: 0.35mm 1.2mm; border-bottom: 0.4pt solid var(--line); vertical-align: top; }
+  th { background: var(--soft); font-weight: 700; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 8.2pt; }
+  ul { margin: 0 0 1.2mm; padding-left: 4mm; }
+  li { margin-bottom: 0.4mm; }
+  .team td { border: none; padding: 0.2mm 1.3mm 0.2mm 0; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<h1>FindFast Project: Data Structure and Complexity Report</h1>
+
+<h2>1. Team information</h2>
+<table class="team">
+  <tr><td><b>Team name:</b> [TEAM NAME]</td><td><b>Course:</b> CMP2003 Data Structures, 2026–2027 Fall</td></tr>
+  <tr><td><b>Members:</b> Ömer Yılmaz (2106719, omer.yilmaz1@bahcesehir.edu.tr)</td><td>[Member 2 name (student no.)] · [Member 3 name (student no.)]</td></tr>
+</table>
+
+<h2>2. Data structure and design</h2>
+<p>We implemented a <b>hash table with separate chaining</b>: <code>buckets_</code> is an array of singly linked lists.</p>
+<ul>
+  <li><b>Storage.</b> Each word is one node, <code>struct Node { Record record; Node* next; }</code>. The template's <code>Record</code> holds a <code>Key</code>, which allocates tracked memory and copies the characters (our owned copy), and the <code>ListId</code> (a full <code>uint32_t</code>). <code>count_</code> stores the number of words.</li>
+  <li><b>Hashing.</b> The hash is <code>h = h·31 + c</code> over the characters, with unsigned 64-bit wrap-around. A word belongs to list <code>h % bucket_count_</code>.</li>
+  <li><b>Why this structure.</b> <code>put</code>/<code>find</code>/<code>erase</code> look at one short list: expected constant time plus reading the word, versus O(log n) comparisons and rotations in a balanced tree. The code is short and easy to explain.</li>
+</ul>
+<ul>
+  <li><b>Insertion (<code>put</code>).</b> The shared read-only helper <code>find_node</code> walks the word's list.
+    <ul>
+      <li>If the word exists, only <code>record.list</code> is replaced, so there is never a duplicate.</li>
+      <li>Otherwise, if <code>count_ ≥ bucket_count_</code>, the table grows first. Then <code>memory::make&lt;Node&gt;</code> builds a node at the <b>front</b> of the list, which is O(1) linking, and <code>count_</code> goes up by one.</li>
+    </ul></li>
+  <li><b>Lookup (<code>find</code>).</b> Same walk. On a hit it writes the ListId into <code>result</code>; on a miss it returns false and leaves <code>result</code> unchanged. It never modifies the table.</li>
+  <li><b>Deletion (<code>erase</code>).</b> Walks the list keeping <code>prev</code>. The matching node is unlinked through <code>prev-&gt;next</code>, or through the bucket slot if it is the first node. <code>memory::destroy</code> then frees the node and, via <code>~Key</code>, its characters, and <code>count_</code> goes down by one.</li>
+  <li><b>Resizing (<code>grow</code>).</b> Happens before inserting a new word when <code>count_ ≥ bucket_count_</code>, which keeps the load factor ≤ 1.
+    <ul>
+      <li>The first array has 8 buckets; after that the size doubles.</li>
+      <li>Every node is re-linked into list <code>hash % new_count</code>. Nodes and words are not copied; only pointers change.</li>
+      <li>The old array is freed at the end.</li>
+    </ul></li>
+  <li><b>Constructor, <code>clear</code>, destructor.</b> The constructor allocates nothing. <code>clear</code> destroys every node (reading <code>next</code> first), frees the array and resets the fields, so it is safe to call twice and the index is reusable. The destructor calls <code>clear</code>.</li>
+</ul>
+
+<h2>3. Time complexity</h2>
+<p><b>n</b> = number of stored words, <b>L</b> = length of the word in the operation, <b>b</b> = number of buckets. Growing keeps the load factor α = n/b ≤ 1 (and b &lt; 2n when no words were erased).</p>
+<table>
+  <tr><th style="width:15%">Operation</th><th style="width:13%">Average</th><th style="width:12%">Worst case</th><th>Justification (from our implementation)</th></tr>
+  <tr><td><code>put</code> (new word)</td><td>O(L) amortised</td><td>O(n·L)</td><td>Hashing reads L characters: O(L). The expected list length is ≤ α ≤ 1, and each comparison costs ≤ O(L). Copying the word into <code>Key</code> costs O(L), and linking at the front costs O(1). A growth costs O(n·L̄), because it re-hashes every word, but it happens only at n = 8, 16, 32, …, so all growths together move &lt; 2n nodes: amortised O(L̄) per insert. Worst case: every word in one list (n comparisons of O(L)), or a growth step.</td></tr>
+  <tr><td><code>put</code> (existing)</td><td>O(L)</td><td>O(n·L)</td><td>Hash plus walk plus one successful comparison (O(L)), then O(1) to replace the ListId. No allocation.</td></tr>
+  <tr><td><code>find</code></td><td>O(L)</td><td>O(n·L)</td><td>Hash O(L), then about 1 + α/2 node visits for a hit (≤ α for a miss), each comparison ≤ O(L). Read-only.</td></tr>
+  <tr><td><code>erase</code></td><td>O(L)</td><td>O(n·L)</td><td>Same walk as <code>find</code>. Unlinking through <code>prev</code> is O(1), and <code>memory::destroy</code> (node + characters) is O(1).</td></tr>
+  <tr><td><code>size</code></td><td>O(1)</td><td>O(1)</td><td>Returns the stored counter <code>count_</code>.</td></tr>
+  <tr><td><code>clear</code></td><td>O(n + b)</td><td>O(n + b)</td><td>Visits every bucket once and destroys every node once (O(1) each), then frees the array. Calling it again is O(1).</td></tr>
+</table>
+<p class="muted">The worst case needs almost all words in one list. With our hash, up to 100,000 words (sequential, hex, decimal, shared-prefix keys), the longest list had 5 nodes. All 20 public tests pass (scales up to 300,000) with AddressSanitizer + UBSan clean.</p>
+
+<h2>4. Space complexity</h2>
+<table>
+  <tr><th style="width:24%">Part</th><th style="width:18%">Size</th><th>Explanation</th></tr>
+  <tr><td>Values + links (per word)</td><td>32 bytes</td><td><code>Node</code> = <code>Record</code> (24 B: <code>Key</code> pointer 8 + length 8, ListId 4, padding 4) + <code>next</code> 8 B.</td></tr>
+  <tr><td>Keys (per word)</td><td>L bytes</td><td>The owned copy of the characters, allocated by <code>Key</code> (0 bytes for the empty word).</td></tr>
+  <tr><td>Bucket array</td><td>8·b bytes</td><td>One pointer per bucket; with b &lt; 2n (no erases) at most 16 bytes per word.</td></tr>
+  <tr><td>Supporting fields</td><td>32 bytes</td><td>The index object: vtable pointer, <code>buckets_</code>, <code>bucket_count_</code>, <code>count_</code>.</td></tr>
+  <tr><td><b>Total</b></td><td colspan="2"><b>32·n + ΣL + 8·b + 32 = Θ(n + ΣL)</b>. Measured peak for 5,000 words (average L = 14.6): 5,000·32 + 73,214 + 8,192·8 + 32 = <b>298,782 bytes</b>, exactly the benchmark's peak.</td></tr>
+  <tr><td>Temporary during resize</td><td>+8·b bytes</td><td>While <code>grow</code> runs, the old array (8·b) and the new one (16·b) exist together. Nodes and words are not copied, so the extra memory is only the old array, freed at the end. Other operations use O(1) extra memory.</td></tr>
+</table>
+
+
+</body>
+</html>
