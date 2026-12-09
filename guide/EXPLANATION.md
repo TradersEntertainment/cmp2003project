@@ -3,6 +3,7 @@
 This guide walks through our code in `findfast.cpp` (lines 136–267), piece by piece. After reading it, any team member should be able to explain every line in the final question-and-answer session.
 
 > Türkçe sürüm: [ANLATIM_TR.md](ANLATIM_TR.md) · Interactive animation (English/Türkçe): [interactive.html](interactive.html) (download it and open it in a browser)
+> Line-by-line study tool (clickable code + animations): [line-by-line.html](line-by-line.html), download it and open it in a browser.
 
 **Contents**
 

@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FindFast Line by Line</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+</head>
+<body style="margin:0">
+<style>
+/* Layout: header + tabs, then a two-column study bench: real code on the left (click a line), explanation + animated stage on the right. */
+:root{
+  --bg:#EEF1F6; --surface:#FFFFFF; --sunk:#E3E8F0; --ink:#152033; --muted:#566378; --line:#CBD3E0;
+  --accent:#2450C8; --accent-soft:#DCE5FB; --on-accent:#FFFFFF;
+  --ok:#157A52; --ok-soft:#D6F0E3; --bad:#B3322B; --bad-soft:#F8DDDA; --warn:#8A5A00; --warn-soft:#FBEBC4;
+  --vio:#6B3FB0; --vio-soft:#EDE3F9; --kw:#2450C8; --cm:#7A8597;
+  --f-display:"Space Grotesk","Segoe UI",system-ui,sans-serif;
+  --f-body:"Inter","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0E131B; --surface:#171E29; --sunk:#111722; --ink:#E6EBF4; --muted:#98A5BA; --line:#2C3748;
+  --accent:#86A7FF; --accent-soft:#1F2D52; --on-accent:#0E131B;
+  --ok:#5FD3A0; --ok-soft:#143527; --bad:#FF8A80; --bad-soft:#44201E; --warn:#F2C45A; --warn-soft:#3B2E0E;
+  --vio:#C9A2F2; --vio-soft:#33224A; --kw:#86A7FF; --cm:#7F8BA0;
+  color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0E131B; --surface:#171E29; --sunk:#111722; --ink:#E6EBF4; --muted:#98A5BA; --line:#2C3748;
+  --accent:#86A7FF; --accent-soft:#1F2D52; --on-accent:#0E131B;
+  --ok:#5FD3A0; --ok-soft:#143527; --bad:#FF8A80; --bad-soft:#44201E; --warn:#F2C45A; --warn-soft:#3B2E0E;
+  --vio:#C9A2F2; --vio-soft:#33224A; --kw:#86A7FF; --cm:#7F8BA0;
+  color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;font-feature-settings:"calt" 0;font-variant-ligatures:none}
+.wrap{max-width:1280px;margin:0 auto;padding-block:22px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--f-display);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(24px,3.6vw,34px)}
+h2{font-size:19px}
+h3{font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+p{margin:0}
+code,.mono{font-family:var(--f-mono);font-size:.92em;font-variant-ligatures:none}
+a{color:var(--accent)}
+header{display:flex;flex-direction:column;gap:8px}
+.lede{color:var(--muted);max-width:78ch}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links a{font-size:13px;font-weight:600;text-decoration:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 11px}
+.links a:hover{border-color:var(--accent)}
+button{font:inherit;font-weight:600;font-size:14px;padding:7px 12px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabs{display:flex;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;align-self:flex-start;flex-wrap:wrap}
+.tabs button{border:0;border-radius:0;padding:8px 14px;background:var(--surface);color:var(--muted)}
+.tabs button+button{border-left:1px solid var(--line)}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--on-accent)}
+
+.bench{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:16px;align-items:start}
+@media (max-width:980px){.bench{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0}
+
+/* code viewer */
+.codebox{position:sticky;top:max(10px,env(safe-area-inset-top,0px));display:flex;flex-direction:column;max-height:calc(100vh - 24px)}
+@media (max-width:980px){.codebox{position:static;max-height:46vh}}
+.code-head{padding:9px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.code-head span{font-size:12px;color:var(--muted)}
+.code{overflow:auto;padding:6px 0;font-family:var(--f-mono);font-size:12.4px;line-height:1.62;font-variant-ligatures:none}
+.cl{display:flex;cursor:pointer;border-left:3px solid transparent;white-space:pre;min-width:max-content}
+.cl:hover{background:var(--sunk)}
+.cl .no{flex:0 0 46px;text-align:right;padding-right:12px;color:var(--muted);user-select:none}
+.cl .tx{padding-right:14px}
+.cl .kw{color:var(--kw);font-weight:600}
+.cl .cm{color:var(--cm);font-style:italic}
+.cl.run{background:var(--accent-soft);border-left-color:var(--accent)}
+.cl.sel{outline:2px solid var(--warn);outline-offset:-2px}
+.cl.q{background:var(--warn-soft)}
+
+/* explanation side */
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.explain{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.explain .ln{font-family:var(--f-mono);font-size:12.5px;background:var(--sunk);border-radius:6px;padding:7px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.explain .ttl{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.chipno{font-family:var(--f-mono);font-size:12px;background:var(--accent);color:var(--on-accent);border-radius:999px;padding:1px 9px;font-weight:600}
+.blk{display:flex;flex-direction:column;gap:3px}
+.blk p{max-width:75ch}
+.ask{border-left:3px solid var(--warn);background:var(--warn-soft);border-radius:4px;padding:8px 11px;display:flex;flex-direction:column;gap:4px}
+.ask b{font-size:14px}
+.navrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.navrow .sp{flex:1}
+.hidden-answer{border:1px dashed var(--line);border-radius:8px;padding:14px;text-align:center;color:var(--muted)}
+
+/* stage */
+.stage{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.stage-head{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.player{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.player button{padding:5px 10px;font-size:13px}
+.player .cnt{font-family:var(--f-mono);font-size:12px;color:var(--muted);min-width:52px;text-align:center}
+.cap{font-size:15px;min-height:2.6em;border-left:3px solid var(--accent);padding:4px 0 4px 10px}
+.view{display:flex;flex-direction:column;gap:10px;min-width:0}
+.vars{display:flex;flex-wrap:wrap;gap:6px}
+.var{font-family:var(--f-mono);font-size:12px;border:1px solid var(--line);border-radius:5px;padding:2px 7px;background:var(--bg)}
+.var b{color:var(--accent)}
+.var.obj{background:var(--sunk)}
+.arrlab{font-family:var(--f-mono);font-size:12px;color:var(--muted);margin-bottom:2px}
+.rows{display:flex;flex-direction:column;gap:4px}
+.row{display:grid;grid-template-columns:40px minmax(0,1fr);gap:6px;align-items:center}
+.bidx{font-family:var(--f-mono);font-size:12px;text-align:center;padding:6px 0;border-radius:5px;background:var(--sunk);border:1px solid var(--line)}
+.row.hb .bidx{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.chain{display:flex;align-items:center;gap:5px;overflow-x:auto;padding:12px 2px 3px;min-width:0}
+.ar{color:var(--muted);font-family:var(--f-mono);flex:0 0 auto}
+.nil{font-family:var(--f-mono);font-size:11px;color:var(--muted);flex:0 0 auto}
+.garb{font-family:var(--f-mono);font-size:11px;color:var(--bad);flex:0 0 auto}
+.chip{position:relative;flex:0 0 auto;display:inline-flex;gap:6px;align-items:baseline;border:1.5px solid var(--line);background:var(--bg);border-radius:6px;padding:3px 8px;font-family:var(--f-mono);font-size:12.5px;transition:border-color .2s,background .2s}
+.chip i{font-style:normal;color:var(--muted);font-size:11px}
+.chip .tag{position:absolute;top:-11px;left:4px;font-size:9.5px;font-weight:700;padding:0 4px;border-radius:3px;background:var(--warn);color:var(--bg);line-height:1.35}
+.chip .tag+.tag{left:auto;right:4px;background:var(--vio)}
+.chip.cur{border-color:var(--warn);background:var(--warn-soft)}
+.chip.prev{border-color:var(--vio);background:var(--vio-soft)}
+.chip.hit{border-color:var(--ok);background:var(--ok-soft)}
+.chip.miss{border-color:var(--bad);background:var(--bad-soft)}
+.chip.new{border-color:var(--accent);background:var(--accent-soft);animation:pop .35s}
+.chip.gone{border-color:var(--bad);background:var(--bad-soft);opacity:.55;text-decoration:line-through}
+.ar.hot{color:var(--warn);font-weight:700}
+.hashbox{background:var(--sunk);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.letters{display:flex;gap:5px;flex-wrap:wrap}
+.lt{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:5px;padding:3px 7px;font-family:var(--f-mono)}
+.lt b{font-size:14px}.lt i{font-style:normal;font-size:10.5px;color:var(--muted)}
+.lt.on{border-color:var(--accent);background:var(--accent-soft)}
+.hline{font-family:var(--f-mono);font-size:12.5px;overflow-wrap:anywhere}
+.diag{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-family:var(--f-mono);font-size:12.5px}
+.box{border:1.5px solid var(--line);border-radius:7px;background:var(--bg);padding:6px 9px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.box .bt{font-size:11px;color:var(--muted);font-family:var(--f-body);font-weight:600}
+.box.on{border-color:var(--accent);background:var(--accent-soft)}
+.box.ok{border-color:var(--ok);background:var(--ok-soft)}
+.box.bad{border-color:var(--bad);background:var(--bad-soft)}
+.box.dim{opacity:.45}
+.box .in{display:flex;gap:6px;flex-wrap:wrap}
+.arrow{color:var(--muted);font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend em{display:inline-block;width:12px;height:12px;border-radius:3px;border:1.5px solid}
+
+/* questions + exam */
+.qlist{display:flex;flex-direction:column;gap:4px;max-height:360px;overflow:auto;padding:4px}
+.qbtn{text-align:left;font-weight:500;font-size:14px;padding:7px 10px;display:flex;gap:8px}
+.qbtn .qn{font-family:var(--f-mono);color:var(--muted);flex:0 0 26px}
+.qbtn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.qgroup{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:8px 4px 2px}
+.must{color:var(--bad);font-weight:700;font-size:11px;margin-left:4px}
+.fine{font-size:12.5px;color:var(--muted)}
+.ln,.var,.hline,.diag,.chip,.arrlab,.chipno,.lt,.bidx,.nil,.garb,.cnt,.code{font-variant-ligatures:none}
+#scene-title{text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink)}
+.rows.dense{gap:2px}.rows.dense .bidx{padding:2px 0}.rows.dense .chain{padding:10px 2px 1px}
+.logic{padding:14px 16px;display:flex;flex-direction:column;gap:8px;border-left:4px solid var(--accent)}
+.logic ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px;max-width:95ch}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>FindFast Line by Line</h1>
+    <p class="lede">The examiner will open the code and ask "what does this line do?". Click a line in the real <code>findfast.cpp</code> on the left (lines 136–267). On the right you see what the line does, why it is written that way, what the examiner might ask, and an animation of what that line does to the table. While the animation plays, the line that is running at that moment lights up blue in the code.</p>
+    <nav class="links" aria-label="Links">
+      <a href="https://claude.ai/artifact/DNkjRqmmJj9SrcxNffsdLd" target="_blank" rel="noopener">Animated presentation page</a>
+      <a href="https://github.com/TradersEntertainment/cmp2003project/blob/claude/funny-cori-gqz0ee/guide/EXPLANATION.md" target="_blank" rel="noopener">English guide</a>
+      <a href="https://github.com/TradersEntertainment/cmp2003project/blob/claude/funny-cori-gqz0ee/findfast.cpp" target="_blank" rel="noopener">findfast.cpp (GitHub)</a>
+    </nav>
+  </header>
+
+  <section class="panel logic" id="logic" aria-label="Logic of the code">
+    <h2>The logic of the code, in 3 sentences</h2>
+    <ol>
+      <li><b>We keep the words in an array.</b> Each word's place (its bucket) is decided by a number we compute from the word itself: for each character <code>h = h * 31 + char code</code>, then <code>h % bucket_count</code>.</li>
+      <li><b>Words that land in the same bucket are kept in a linked list (a chain) in that bucket.</b> <code>put</code>, <code>find</code> and <code>erase</code> walk only that one short chain, not the whole table, and that is why they are fast.</li>
+      <li><b>When a new word is added and the word count has already reached the bucket count, we first double the array and move every word to its new bucket.</b> This keeps the chains short.</li>
+    </ol>
+    <p class="fine">In one sentence: "We turn the word into a number with a formula and put it in the short chain of the bucket that number points to; when the table gets crowded, we grow the array."</p>
+  </section>
+
+  <div class="tabs" role="tablist" aria-label="Study mode">
+    <button type="button" role="tab" id="tab-line" aria-selected="true">Line by line</button>
+    <button type="button" role="tab" id="tab-q" aria-selected="false">Questions (41)</button>
+    <button type="button" role="tab" id="tab-exam" aria-selected="false">Exam mode</button>
+  </div>
+
+  <section class="bench">
+    <div class="panel codebox">
+      <div class="code-head"><h2>findfast.cpp</h2><span>Lines 136–267 · click a line</span></div>
+      <div class="code" id="code" role="listbox" aria-label="Code lines"></div>
+    </div>
+
+    <div class="side">
+      <div class="panel explain" id="explain"></div>
+      <div class="panel stage" id="stagepanel">
+        <div class="stage-head">
+          <h3 id="scene-title">Animation</h3>
+          <div class="player">
+            <button type="button" id="p-first" aria-label="Back to start">⏮</button>
+            <button type="button" id="p-prev" aria-label="Previous step">◀</button>
+            <span class="cnt" id="p-cnt">1/1</span>
+            <button type="button" id="p-next" aria-label="Next step">▶</button>
+            <button type="button" id="p-play" class="primary">Play</button>
+          </div>
+        </div>
+        <p class="cap" id="cap"></p>
+        <div class="view" id="view"></div>
+        <div class="legend">
+          <span><em style="border-color:var(--warn);background:var(--warn-soft)"></em>node (current node)</span>
+          <span><em style="border-color:var(--vio);background:var(--vio-soft)"></em>prev / next</span>
+          <span><em style="border-color:var(--ok);background:var(--ok-soft)"></em>found</span>
+          <span><em style="border-color:var(--bad);background:var(--bad-soft)"></em>no match / deleted</span>
+          <span><em style="border-color:var(--accent);background:var(--accent-soft)"></em>new</span>
+        </div>
+      </div>
+    </div>
+  </section>
+  <p class="fine">Bucket numbers are computed with the real hash (<code>h = h * 31 + char code</code>, <code>% bucket count</code>), so every number on this page is exactly the number the code would produce.</p>
+</div>
+
+<script>
+const CODE = ["// BEGIN STUDENT IMPLEMENTATION", "namespace findfast {", "// StudentIndex: a hash table with separate chaining.", "//", "// buckets_ is an array of linked lists (\"chains\"). A word goes into the chain", "// at position hash(word) % bucket_count_. Each node of a chain holds one", "// Record (an owned copy of the word plus its ListId) and a pointer to the next node.", "class StudentIndex final : public Index {", "    struct Node {", "        Record record;   // the word (owned copy, made by Key) and its ListId", "        Node* next;      // next node in the same chain, or nullptr", "", "        Node(string_view word, ListId list, Node* next_node)", "            : record(word, list), next(next_node) {}", "    };", "", "    Node** buckets_ = nullptr;   // array of chain heads (nullptr = no array yet)", "    size_t bucket_count_ = 0;    // length of the buckets_ array", "    size_t count_ = 0;           // number of words stored", "", "    // Classic string hash: h = h * 31 + character, for every character.", "    static size_t hash(string_view word) {", "        size_t h = 0;", "        for (char c : word) h = h * 31 + static_cast<unsigned char>(c);", "        return h;", "    }", "", "    // Returns the node that holds `word`, or nullptr if the word is not stored.", "    Node* find_node(string_view word) const {", "        if (bucket_count_ == 0) return nullptr;", "        Node* node = buckets_[hash(word) % bucket_count_];", "        while (node != nullptr) {", "            if (node->record.word.view() == word) return node;", "            node = node->next;", "        }", "        return nullptr;", "    }", "", "    // Doubles the number of buckets (8 the first time) and moves every node", "    // into its chain in the new array.", "    void grow() {", "        size_t new_count = (bucket_count_ == 0) ? 8 : bucket_count_ * 2;", "        Node** new_buckets = static_cast<Node**>(memory::allocate(new_count * sizeof(Node*)));", "        for (size_t i = 0; i < new_count; ++i) new_buckets[i] = nullptr;", "", "        for (size_t i = 0; i < bucket_count_; ++i) {", "            Node* node = buckets_[i];", "            while (node != nullptr) {", "                Node* next = node->next;   // remember the rest of the old chain", "                size_t j = hash(node->record.word.view()) % new_count;", "                node->next = new_buckets[j];   // put the node at the front of its new chain", "                new_buckets[j] = node;", "                node = next;", "            }", "        }", "", "        memory::deallocate(buckets_);   // the old array is empty now", "        buckets_ = new_buckets;", "        bucket_count_ = new_count;", "    }", "", "public:", "    StudentIndex() {}   // empty: the bucket array is created by the first put", "    StudentIndex(const StudentIndex&) = delete;", "    StudentIndex& operator=(const StudentIndex&) = delete;", "", "    void put(string_view word, ListId list) override {", "        Node* node = find_node(word);", "        if (node != nullptr) {   // the word exists: only replace its ListId", "            node->record.list = list;", "            return;", "        }", "        if (count_ >= bucket_count_) grow();   // keep at most one word per bucket on average", "        size_t i = hash(word) % bucket_count_;", "        buckets_[i] = memory::make<Node>(word, list, buckets_[i]);   // new node at the front of the chain", "        ++count_;", "    }", "", "    bool find(string_view word, ListId& result) override {", "        Node* node = find_node(word);", "        if (node == nullptr) return false;   // not found: result is not changed", "        result = node->record.list;", "        return true;", "    }", "", "    bool erase(string_view word) override {", "        if (bucket_count_ == 0) return false;", "        size_t i = hash(word) % bucket_count_;", "        Node* prev = nullptr;", "        Node* node = buckets_[i];", "        while (node != nullptr) {", "            if (node->record.word.view() == word) {", "                if (prev == nullptr) buckets_[i] = node->next;   // it was the first node of the chain", "                else prev->next = node->next;                    // skip it from the previous node", "                memory::destroy(node);   // frees the node and its copy of the word", "                --count_;", "                return true;", "            }", "            prev = node;", "            node = node->next;", "        }", "        return false;", "    }", "", "    size_t size() const override { return count_; }", "", "    void clear() override {", "        for (size_t i = 0; i < bucket_count_; ++i) {", "            Node* node = buckets_[i];", "            while (node != nullptr) {", "                Node* next = node->next;   // read the link before the node is destroyed", "                memory::destroy(node);", "                node = next;", "            }", "        }", "        memory::deallocate(buckets_);   // deallocate(nullptr) does nothing", "        buckets_ = nullptr;", "        bucket_count_ = 0;", "        count_ = 0;", "    }", "", "    ~StudentIndex() override { clear(); }", "};", "", "IndexPtr make_index(string_view name) {", "    if (name != \"student\") throw invalid_argument(\"Unknown index\");", "    return IndexPtr(memory::make<StudentIndex>(), {[](Index* index) {", "        memory::destroy(static_cast<StudentIndex*>(index));", "    }});", "}", "}", "// END STUDENT IMPLEMENTATION"];
+const FIRST = 136;
+</script>
+<script>
+(() => {
+/* ================= real hash, as in findfast.cpp ================= */
+const M64 = (1n << 64n) - 1n;
+function H(w) { let h = 0n; for (const ch of w) h = (h * 31n + BigInt(ch.charCodeAt(0))) & M64; return h; }
+const B = (w, n) => Number(H(w) % BigInt(n));
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const q = w => "“" + w + "”";
+
+/* ================= scene builder =================
+   A scene is an imperative script that changes a small model of the index and
+   records a frame (snapshot + the code lines it corresponds to + a caption). */
+function table(words, n) {          // insert in this order, at the front, like put()
+  const arr = Array.from({ length: n }, () => []);
+  for (const [w, l] of words) arr[B(w, n)].unshift({ w, l });
+  return arr;
+}
+const BASE5 = [["security", 3], ["catalog", 4], ["archive", 8], ["report", 2], ["network", 17]];
+const BASE6 = [...BASE5, ["data", 9]];
+const FULL8 = [["security", 3], ["catalog", 4], ["archive", 8], ["data", 9], ["report", 2], ["network", 17], ["book", 1], ["notes", 6]];
+
+function build(setup, script) {
+  const frames = [];
+  const s = Object.assign({ arr: null, narr: null, count: 0, vars: {}, hl: {}, tags: {}, hb: -1, nhb: -1, diag: null, hash: null, garbage: false, hot: null }, setup);
+  if (s.arr) s.bc = s.arr.length; else s.bc = 0;
+  const step = (lines, cap, o = {}) => {
+    const snap = JSON.parse(JSON.stringify(Object.assign({}, s, o)));
+    snap.lines = [].concat(lines); snap.cap = cap; frames.push(snap);
+    s.hl = {}; s.tags = {}; s.hot = null;
+  };
+  script(s, step);
+  return frames;
+}
+const find = (arr, w) => { for (let b = 0; b < arr.length; b++) { const j = arr[b].findIndex(n => n.w === w); if (j >= 0) return [b, j]; } return [-1, -1]; };
+const tag = (s, w, t) => { (s.tags[w] = s.tags[w] || []).push(t); };
+
+/* ---------- scene definitions ---------- */
+const SCENES = {};
+function def(id, title, setup, script) { SCENES[id] = { title, make: () => build(setup(), script) }; }
+
+def("overview", "Big picture: a chained hash table with 8 buckets", () => ({ arr: table(BASE6, 8), count: 6 }), (s, step) => {
+  step([136, 137, 138, 139, 140, 141, 142, 143], "A chained hash table: <code>buckets_</code> is an array of 8 buckets, and each bucket is a linked list. A word goes to bucket number <code>hash(word) % 8</code>. “data” and “archive” both landed in bucket 2: this is called a <b>collision</b>, and it is normal.");
+  s.hb = 2; tag(s, "data", "buckets_[2]");
+  step([140, 141], "A bucket points to the first node of its list. In bucket 2, “data” comes first, “archive” is in its <code>next</code>, and <code>nullptr</code> is at the very end.");
+});
+
+def("class", "The class: StudentIndex derives from the template's Index", () => ({ diag: "class" }), (s, step) => {
+  step([143], "<code>StudentIndex</code> derives from the <code>Index</code> interface in the template. The search engine reaches the index through an <code>Index*</code> and calls <code>put</code>, <code>find</code>, <code>erase</code>, <code>size</code> and <code>clear</code>. We wrote the bodies of these functions.");
+  s.diag = "class2";
+  step([143, 197], "Inside a <code>class</code>, the default access is <code>private</code>. Everything before <code>public:</code> on line 197 (Node, the fields, hash, find_node, grow) is hidden from the outside; only our own functions use it.");
+});
+
+def("node", "The node: Record + next", () => ({ diag: "node0" }), (s, step) => {
+  step([144], "A node (Node) has two parts: a <code>Record</code> and a <code>next</code> pointer.");
+  s.diag = "node1"; step([145], "<code>Record</code> comes from the template: it holds a <code>Key word</code> and a <code>ListId list</code>. <code>Key</code> <b>copies the letters of the word into tracked memory</b> that it allocates itself. So even if the caller deletes its own text, our copy survives (T08).");
+  s.diag = "node2"; step([146], "<code>next</code> is the address of the next node in the same bucket. In the last node of the list it is <code>nullptr</code>.");
+  s.diag = "node3"; step([148, 149], "Constructor (member initializer list): when <code>memory::make&lt;Node&gt;(\"data\", 9, buckets_[2])</code> is called, <code>record(word, list)</code> builds the Record (the copy is made here), and <code>next(next_node)</code> links in the old first node (“archive”).");
+  s.diag = "node4"; step([150], "A node is 32 bytes: Record 24 (Key's pointer 8 + its length 8, ListId 4, padding 4) + next 8. The letters take another L bytes, stored separately.");
+});
+
+def("fields", "Fields: buckets_, bucket_count_, count_", () => ({ arr: null, count: 0 }), (s, step) => {
+  step([152, 153, 154], "A new index has no array: <code>buckets_ = nullptr</code>, <code>bucket_count_ = 0</code>, <code>count_ = 0</code>. An empty index allocates no memory for the bucket array; the only thing in tracked memory is the object's own 32 bytes (T13).");
+  s.arr = table(BASE6, 8); s.bc = 8; s.count = 6;
+  step([152], "After a few <code>put</code> calls: <code>buckets_</code> points to an array of 8 <code>Node*</code> elements. Each element is the first node of a list, or <code>nullptr</code>. <code>Node**</code> = \"the address of an array of Node pointers\".");
+  step([153], "<code>bucket_count_ = 8</code>: the length of the array. The bucket number is found with <code>% bucket_count_</code>.");
+  step([154], "<code>count_ = 6</code>: the number of distinct words stored. <code>size()</code> returns it, O(1).");
+});
+
+def("hash", "hash(\"data\"): h = h * 31 + letter code", () => ({ hash: { w: "data", k: 0 } }), (s, step) => {
+  step([156, 157], "<code>hash</code> turns a word into a big number. <code>static</code>: it does not need an object. <code>string_view</code>: it reads the word without copying it (pointer + length).");
+  step([158], "Start: <code>h = 0</code>.", { vars: { h: "0" } });
+  const w = "data"; let h = 0n;
+  for (let k = 0; k < w.length; k++) {
+    const c = w.charCodeAt(k); const prev = h; h = (h * 31n + BigInt(c)) & M64;
+    s.hash = { w, k: k + 1 };
+    step([159], `The code of the letter '${w[k]}' is ${c}: h = ${prev}·31 + ${c} = <b>${h}</b>.`, { vars: { c: `'${w[k]}' (${c})`, h: String(h) } });
+  }
+  step([160], `Result: <code>return h</code> → <b>${h}</b>. The caller computes the bucket number: ${h} % 8 = <b>${B(w, 8)}</b>.`, { vars: { h: String(h) }, hashMod: 8 });
+  s.hash = { w: "ab", k: 2, cmp: "ba" };
+  step([159], "Why 31? So that the order of the letters matters: hash(\"ab\") = 97·31 + 98 = <b>3105</b>, hash(\"ba\") = 98·31 + 97 = <b>3135</b>. If we only added up the codes, both would be 195. If the number overflows, it wraps around, because <code>size_t</code> is unsigned; this is well-defined behaviour.");
+});
+
+def("find_node", "find_node(\"archive\"): the shared lookup", () => ({ arr: table(BASE6, 8), count: 6 }), (s, step) => {
+  step([164], "<code>find_node(\"archive\")</code> is called. <code>const</code> member function: it only reads; it does not move the found node to the front and keeps no cache.", { vars: { word: q("archive") } });
+  step([165], "<code>bucket_count_</code> is 8, not 0, so we continue. (If it were 0, there would be no array, and it would return <code>nullptr</code> at once; this line also prevents a <b>% 0</b> error.)", { vars: { bucket_count_: "8" } });
+  s.hb = 2; tag(s, "data", "node"); s.hl.data = "cur";
+  step([166], `hash("archive") % 8 = <b>${B("archive", 8)}</b> → <code>node</code> = the first node of bucket 2, “data”.`, { vars: { node: q("data") } });
+  tag(s, "data", "node"); s.hl.data = "cur";
+  step([167], "<code>node != nullptr</code>: enter the loop.", { vars: { node: q("data") } });
+  tag(s, "data", "node"); s.hl.data = "miss";
+  step([168], "“data” == “archive”? No. (The comparison looks at the length and the letters: O(L).)", { vars: { node: q("data") } });
+  tag(s, "archive", "node"); s.hl.archive = "cur";
+  step([169], "<code>node = node->next</code> → “archive”.", { vars: { node: q("archive") } });
+  tag(s, "archive", "node"); s.hl.archive = "hit";
+  step([168], "“archive” == “archive”? Yes → return this node.", { vars: { node: q("archive") } });
+  const miss = "kernel", mb = B(miss, 8);
+  s.hb = mb; const first = s.arr[mb][0];
+  if (first) { tag(s, first.w, "node"); s.hl[first.w] = "cur"; }
+  step([166], `A word that is not in the table: <code>find_node("kernel")</code>. hash % 8 = <b>${mb}</b> → <code>node</code> = ${first ? q(first.w) : "<code>nullptr</code>"}.`, { vars: { word: q(miss), node: first ? q(first.w) : "nullptr" } });
+  for (const n of s.arr[mb]) { s.hl[n.w] = "miss"; tag(s, n.w, "node"); step([168, 169], `${q(n.w)} ≠ “kernel” → next.`, { vars: { node: q(n.w) } }); }
+  step([167, 170, 171], "End of the list (<code>node == nullptr</code>) → <code>return nullptr</code>: the word is not there.", { vars: { node: "nullptr" } });
+});
+
+def("put_existing", "put(\"network\", 5): the word is already there", () => ({ arr: table(BASE6, 8), count: 6 }), (s, step) => {
+  const [b] = find(s.arr, "network"); s.hb = b;
+  step([202], "<code>put(\"network\", 5)</code>. <code>override</code>: it replaces the virtual function in Index; if the signature were wrong, the compiler would give an error.", { vars: { word: q("network"), list: "5" } });
+  s.hl.network = "hit"; tag(s, "network", "node");
+  step([203], `<code>find_node</code> found “network” in bucket ${b}.`, { vars: { node: q("network") } });
+  s.hl.network = "hit"; tag(s, "network", "node");
+  step([204], "<code>node != nullptr</code>: the word is already there.", { vars: { node: q("network") } });
+  s.arr[b][0].l = 5; s.hl.network = "new"; tag(s, "network", "node");
+  step([205], "Only its number changes: 17 → <b>5</b>. No second record is created (T04).", { vars: { node: q("network") } });
+  step([206], "<code>return</code>: <code>count_</code> did not change (still 6).");
+});
+
+def("put_new", "put(\"data\", 9): a new word", () => ({ arr: table(BASE5, 8), count: 5 }), (s, step) => {
+  step([202], "<code>put(\"data\", 9)</code>. The table has 5 words and 8 buckets.", { vars: { word: q("data"), list: "9" } });
+  s.hb = 2; s.hl.archive = "miss";
+  step([203], "<code>find_node(\"data\")</code>: bucket 2 holds only “archive”, no match → <code>nullptr</code>.", { vars: { node: "nullptr" } });
+  step([204], "<code>node == nullptr</code>: the word is new, so we do not enter the if.", { vars: { node: "nullptr" } });
+  step([208], "<code>count_</code> is 5, <code>bucket_count_</code> is 8: 5 &lt; 8 → <code>grow()</code> is not called.", { vars: { count_: "5", bucket_count_: "8" } });
+  s.hb = 2;
+  step([209], `<code>i = hash("data") % 8</code> = 3076010 % 8 = <b>2</b>. (The hash is computed a second time here; this line is needed because grow may have changed the number of buckets. It is O(L), so it does not change the complexity.)`, { vars: { i: "2" } });
+  s.pending = { w: "data", l: 9 }; tag(s, "archive", "next");
+  step([210], "<code>memory::make&lt;Node&gt;(\"data\", 9, buckets_[2])</code>: a new node is built in tracked memory; the Record copies the letters, and <code>next</code> = the old first node, “archive”.", { vars: { i: "2" } });
+  s.pending = null; s.arr[2].unshift({ w: "data", l: 9 }); s.hl.data = "new";
+  step([210], "<code>buckets_[2] = </code> the new node: the bucket now points to it. We inserted it at the <b>front</b> of the list, O(1); we did not walk to the end.");
+  s.count = 6; s.hl.data = "new";
+  step([211], "<code>++count_</code> → 6.");
+});
+
+def("put_first", "The first put: no array yet", () => ({ arr: null, count: 0 }), (s, step) => {
+  step([202, 203], "<code>put(\"data\", 9)</code> on an empty index. <code>find_node</code>: <code>bucket_count_ == 0</code> → returns <code>nullptr</code> at once.", { vars: { word: q("data") } });
+  step([208], "<code>count_ >= bucket_count_</code> → 0 >= 0 is <b>true</b> → <code>grow()</code>. The first growth creates the array of 8 buckets.", { vars: { count_: "0", bucket_count_: "0" } });
+  s.arr = Array.from({ length: 8 }, () => []); s.bc = 8;
+  step([208], "Now there are 8 empty buckets.");
+  s.hb = 2; step([209], "<code>i</code> = 3076010 % 8 = 2.", { vars: { i: "2" } });
+  s.arr[2].unshift({ w: "data", l: 9 }); s.hl.data = "new"; step([210], "The new node goes to the front of bucket 2.");
+  s.count = 1; step([211], "<code>count_</code> = 1.");
+});
+
+def("put_grow", "put with growth: the 9th word", () => ({ arr: table(FULL8, 8), count: 8 }), (s, step) => {
+  step([202, 203], "There are 8 words in 8 buckets. <code>put(\"kernel\", 7)</code>: <code>find_node</code> did not find it.", { vars: { word: q("kernel"), node: "nullptr" } });
+  step([208], "<code>count_ >= bucket_count_</code> → 8 >= 8 is <b>true</b> → <code>grow()</code> first. (8 words fitted into 8 buckets; the growth happens before the 9th word is added.) This way the load factor always stays ≤ 1.", { vars: { count_: "8", bucket_count_: "8" } });
+  { const na = Array.from({ length: 16 }, () => []); for (const ch of s.arr) for (const n of ch) na[B(n.w, 16)].unshift(n); s.arr = na; } s.bc = 16;
+  step([208], "<code>grow()</code> is done: 16 buckets, and every node is in its new bucket (the details are in the <code>grow</code> scene).");
+  const k = B("kernel", 16); s.hb = k;
+  step([209], `<code>i = hash("kernel") % 16</code> = <b>${k}</b>. This line comes <b>after</b> grow: if we computed it before, we would get % 8 = ${B("kernel", 8)}, which is the wrong bucket.`, { vars: { i: String(k) } });
+  s.arr[k].unshift({ w: "kernel", l: 7 }); s.hl.kernel = "new"; step([210], "The new node goes to the front of the list.");
+  s.count = 9; step([211], "<code>count_</code> = 9.");
+});
+
+def("grow", "grow(): double the size of the array", () => ({ arr: table(FULL8, 8), count: 8 }), (s, step) => {
+  step([174, 175, 176], "<code>grow()</code> is called: a new word is about to be added and <code>count_</code> (8) = <code>bucket_count_</code> (8).");
+  step([177], "<code>new_count = (bucket_count_ == 0) ? 8 : bucket_count_ * 2</code> → 16. The first time it would be 8. <code>?:</code> is a short if-else.", { vars: { new_count: "16" } });
+  s.narr = Array.from({ length: 16 }, () => []); s.garbage = true;
+  step([178], "<code>memory::allocate</code> gives tracked memory for 16 pointers. We do not use <code>new</code>, because untracked memory is not allowed. This memory is still full of random values (?).", { vars: { new_count: "16" } });
+  s.garbage = false; step([179], "All the new buckets are set to <code>nullptr</code>. Right now there are <b>two arrays</b> in memory at the same time (8·8 + 16·8 bytes).");
+  // detailed: bucket 0 and bucket 1 (a chain), then summary of the rest
+  const detail = new Set([0, 1]);
+  for (let i = 0; i < 8; i++) {
+    while (s.arr[i].length) {
+      const n = s.arr[i][0], j = B(n.w, 16), nx = s.arr[i][1];
+      if (detail.has(i)) {
+        s.hb = i; tag(s, n.w, "node"); s.hl[n.w] = "cur";
+        if (table(FULL8, 8)[i][0].w === n.w) step([181, 182], `i = ${i}: <code>node = buckets_[${i}]</code> → ${q(n.w)}. This assignment happens only <b>once</b> per bucket.`, { vars: { i: String(i), node: q(n.w) } });
+        else step([183], `Back at the top of the loop: <code>node</code> = ${q(n.w)}, not <code>nullptr</code> → the loop goes on. (Line 182 does not run again; <code>node</code> got this value from <code>node = next</code> on line 188.)`, { vars: { i: String(i), node: q(n.w) } });
+        tag(s, n.w, "node"); s.hl[n.w] = "cur"; if (nx) { tag(s, nx.w, "next"); s.hl[nx.w] = "prev"; }
+        step([183, 184], `<code>next = node->next</code> → ${nx ? q(nx.w) : "<code>nullptr</code>"}. <b>We save it first</b>, because line 186 will change <code>node->next</code>; if we did not save it, we would lose the rest of the old list.`, { vars: { node: q(n.w), next: nx ? q(nx.w) : "nullptr" } });
+        s.nhb = j; tag(s, n.w, "node"); s.hl[n.w] = "cur";
+        step([185], `<code>j = hash(${q(n.w)}) % 16</code> = <b>${j}</b> (with 8 buckets it was ${B(n.w, 8)}: the bucket can change).`, { vars: { node: q(n.w), j: String(j) } });
+        s.arr[i].shift(); s.narr[j].unshift(n); s.hl[n.w] = "new"; s.nhb = j;
+        step([186, 187], `<code>node->next = new_buckets[${j}]</code> and <code>new_buckets[${j}] = node</code>: the node is linked in at the front of the new list. The word was not copied; only pointers changed.`, { vars: { j: String(j) } });
+        if (nx) { tag(s, nx.w, "node"); s.hl[nx.w] = "cur"; }
+        step([188], `<code>node = next</code> → ${nx ? q(nx.w) : "<code>nullptr</code>, this bucket is done"}.`, { vars: { node: nx ? q(nx.w) : "nullptr" } });
+      } else {
+        s.arr[i].shift(); s.narr[j].unshift(n); s.hl[n.w] = "new"; s.hb = i; s.nhb = j;
+        step(table(FULL8, 8)[i][0].w === n.w ? [181, 182, 183, 184, 185, 186, 187, 188] : [183, 184, 185, 186, 187, 188], `Same steps: ${q(n.w)} moves from old bucket ${i} to new bucket ${j}.`, { vars: { i: String(i), node: q(n.w), j: String(j) } });
+      }
+    }
+  }
+  s.hb = -1; s.nhb = -1;
+  step([189, 190, 192], "All nodes have moved to the new array; the old array is no longer used for anything (its cells may still hold old addresses, but nobody reads them). <code>memory::deallocate(buckets_)</code> gives it back. The nodes are <b>not deleted</b>; they now live in the new array. (The first time, <code>buckets_</code> is nullptr and deallocate does nothing.)");
+  s.arr = s.narr; s.narr = null; s.bc = 16;
+  step([193, 194], "<code>buckets_ = new_buckets</code>, <code>bucket_count_ = 16</code>. One growth costs O(n·L) (the hash of every node is computed again), but it only happens when a new word arrives while the table holds 8, 16, 32… words. On average that is a constant number of moves per insert, so <code>put</code> is amortised O(L).");
+});
+
+def("find", "find: write if found, leave untouched if not", () => ({ arr: table(BASE6, 8), count: 6, vars: { result: "987654321" } }), (s, step) => {
+  step([214], "<code>find(\"network\", result)</code>. <code>result</code> is a reference: we will write the answer into the caller's variable. Right now it is 987654321.", { vars: { result: "987654321" } });
+  const [b] = find(s.arr, "network"); s.hb = b; s.hl.network = "hit"; tag(s, "network", "node");
+  step([215], `<code>find_node</code> found “network” in bucket ${b}.`, { vars: { result: "987654321", node: q("network") } });
+  step([216], "<code>node != nullptr</code>, so we continue.", { vars: { result: "987654321" } });
+  s.hl.network = "hit";
+  step([217], "<code>result = node->record.list</code> → 17.", { vars: { result: "17" } });
+  step([218], "<code>return true</code>.", { vars: { result: "17" } });
+  const mb = B("kernel", 8); s.hb = mb;
+  step([215], "Now <code>find(\"kernel\", result)</code>, with <code>result</code> back at 987654321: <code>find_node</code> → <code>nullptr</code>.", { vars: { result: "987654321", node: "nullptr" } });
+  step([216], "<code>return false</code>. <code>result</code> was <b>never written</b>; it is still 987654321 (this is exactly what T05 checks).", { vars: { result: "987654321" } });
+});
+
+function eraseScene(target) {
+  return (s, step) => {
+    step([221], `<code>erase(${q(target)})</code>.`, { vars: { word: q(target) } });
+    step([222], "<code>bucket_count_</code> is 8, not 0. (If it were 0, there would be nothing to delete; this also prevents % 0.)");
+    const b = B(target, 8); s.hb = b;
+    step([223], `<code>i = hash(${q(target)}) % 8</code> = <b>${b}</b>.`, { vars: { i: String(b) } });
+    step([224], "<code>prev = nullptr</code>: there is no previous node yet.", { vars: { i: String(b), prev: "nullptr" } });
+    const chain = s.arr[b]; let prev = null;
+    if (!chain.length) { step([225, 226], "<code>node = buckets_[i]</code> → <code>nullptr</code>: the list is empty.", { vars: { node: "nullptr" } }); step([237], "<code>return false</code>: the word was not there, nothing changed (T10)."); return; }
+    tag(s, chain[0].w, "node"); s.hl[chain[0].w] = "cur";
+    step([225], `<code>node = buckets_[${b}]</code> → ${q(chain[0].w)}.`, { vars: { prev: "nullptr", node: q(chain[0].w) } });
+    for (let j = 0; j < chain.length; j++) {
+      const n = chain[j];
+      tag(s, n.w, "node"); s.hl[n.w] = "cur"; if (prev) { tag(s, prev.w, "prev"); s.hl[prev.w] = "prev"; }
+      step([226, 227], `${q(n.w)} == ${q(target)}? ${n.w === target ? "<b>Yes.</b>" : "No."}`, { vars: { prev: prev ? q(prev.w) : "nullptr", node: q(n.w) } });
+      if (n.w === target) {
+        s.hl[n.w] = "gone"; tag(s, n.w, "node"); if (prev) { tag(s, prev.w, "prev"); s.hl[prev.w] = "prev"; }
+        if (!prev) { s.hot = { b, pos: 0 }; step([228], `<code>prev == nullptr</code>: it is the first node. <code>buckets_[${b}] = node->next</code> → the bucket now points to ${chain[1] ? q(chain[1].w) : "<code>nullptr</code>"}.`, { vars: { prev: "nullptr", node: q(n.w) } }); }
+        else { s.hot = { b, pos: j }; step([229], `<code>prev->next = node->next</code>: ${q(prev.w)} now points to ${chain[j + 1] ? q(chain[j + 1].w) : "<code>nullptr</code>"}, so ${q(n.w)} is skipped.`, { vars: { prev: q(prev.w), node: q(n.w) } }); }
+        chain.splice(j, 1);
+        step([230], `<code>memory::destroy(node)</code>: the node of ${q(n.w)} and its copy of the letters are given back (~Node → ~Record → ~Key).`);
+        s.count--; step([231, 232], `<code>--count_</code> → ${s.count}, <code>return true</code>.`);
+        return;
+      }
+      prev = n; tag(s, n.w, "prev"); s.hl[n.w] = "prev";
+      step([234], `<code>prev = node</code> → ${q(n.w)}. In a singly linked list we cannot go back, so we remember the previous node.`, { vars: { prev: q(n.w), node: q(n.w) } });
+      const nx = chain[j + 1]; if (nx) { tag(s, nx.w, "node"); s.hl[nx.w] = "cur"; } tag(s, n.w, "prev"); s.hl[n.w] = "prev";
+      step([235], `<code>node = node->next</code> → ${nx ? q(nx.w) : "<code>nullptr</code>"}.`, { vars: { prev: q(n.w), node: nx ? q(nx.w) : "nullptr" } });
+    }
+    step([226, 236, 237], "End of the list → <code>return false</code>: the word was not there, and <code>count_</code> did not change (T10).");
+  };
+}
+def("erase_head", "erase(\"data\"): the first node of the list", () => ({ arr: table(BASE6, 8), count: 6 }), eraseScene("data"));
+def("erase_middle", "erase(\"archive\"): from the middle of the list", () => ({ arr: table(BASE6, 8), count: 6 }), eraseScene("archive"));
+def("erase_missing", "erase(\"catalogs\"): a word that is not there", () => ({ arr: table(BASE6, 8), count: 6 }), eraseScene("catalogs"));
+
+def("destroy", "memory::destroy(node): what is given back?", () => ({ diag: "d0" }), (s, step) => {
+  step([230, 247], "<code>memory::destroy(node)</code> does two things: first it runs the object's destructor, then it gives its memory back.");
+  s.diag = "d1"; step([230, 247], "The destructor chain: <code>~Node</code> → the <code>~Record</code> inside it → the <code>~Key</code> inside that. <code>~Key</code> gives back the memory that holds the word's letters with <code>memory::deallocate</code>.");
+  s.diag = "d2"; step([230, 247], "Then the node's own 32 bytes are given back. One call cleans up both the node and the copy of the word, so there is no leak (the memory check at the end of the tests confirms this).");
+});
+
+def("clear", "clear(): delete everything, reset the fields", () => ({ arr: table(BASE6, 8), count: 6 }), (s, step) => {
+  step([242], "<code>clear()</code>: every node will be deleted and the array will be given back.");
+  for (let i = 0; i < 8; i++) {
+    const ch = s.arr[i]; if (!ch.length) continue;
+    const detail = ch.length > 1;
+    while (ch.length) {
+      const n = ch[0], nx = ch[1]; s.hb = i;
+      if (detail) {
+        tag(s, n.w, "node"); s.hl[n.w] = "cur"; if (nx) { tag(s, nx.w, "next"); s.hl[nx.w] = "prev"; }
+        step(table(BASE6, 8)[i][0].w === n.w ? [243, 244, 245, 246] : [245, 246], `${table(BASE6, 8)[i][0].w === n.w ? `i = ${i}: ` : `Back at the top of the loop (<code>node</code> = ${q(n.w)}, not nullptr; line 244 does not run again). `}<code>next = node->next</code> → ${nx ? q(nx.w) : "<code>nullptr</code>"}. We read it <b>first</b>: after <code>destroy</code> that memory is no longer ours, and reading it would be a use-after-free.`, { vars: { i: String(i), node: q(n.w), next: nx ? q(nx.w) : "nullptr" } });
+        s.hl[n.w] = "gone"; tag(s, n.w, "node"); step([247], `<code>memory::destroy(node)</code> → ${q(n.w)} is deleted.`, { vars: { node: q(n.w) } });
+        ch.shift(); if (nx) { tag(s, nx.w, "node"); s.hl[nx.w] = "cur"; }
+        step([248], `<code>node = next</code> → ${nx ? q(nx.w) : "<code>nullptr</code>"}.`, { vars: { node: nx ? q(nx.w) : "nullptr" } });
+      } else {
+        s.hl[n.w] = "gone"; step([243, 244, 245, 246, 247, 248], `i = ${i}: ${q(n.w)} is deleted the same way.`, { vars: { i: String(i) } }); ch.shift();
+      }
+    }
+  }
+  s.hb = -1;
+  step([249, 250, 251], "All lists are empty. <code>memory::deallocate(buckets_)</code>: the array is given back.");
+  s.arr = null; s.bc = 0; s.count = 0;
+  step([252, 253, 254], "<code>buckets_ = nullptr</code>, <code>bucket_count_ = 0</code>, <code>count_ = 0</code>. The object is just like a freshly created one: you can <code>put</code> into it again (T13).");
+  step([243], "A second <code>clear()</code>: since <code>bucket_count_</code> is 0, the loop <b>does not run at all</b>.");
+  step([251], "<code>memory::deallocate(nullptr)</code> does nothing. Nothing was deleted twice, so calling clear twice is safe (T14).");
+});
+
+def("size", "size(): return the counter", () => ({ arr: table(BASE6, 8), count: 6 }), (s, step) => {
+  step([240], "<code>size()</code> just returns <code>count_</code> → 6. It does not count the lists, so it is O(1). <code>const</code>: it changes nothing.", { vars: { "return": "6" } });
+});
+
+def("ctor", "Constructor: an empty object", () => ({ arr: null, count: 0, diag: "ctor" }), (s, step) => {
+  step([198], "<code>StudentIndex() {}</code>: the body is empty. The fields get their initial values on lines 152–154 (default member initializers): <code>nullptr</code>, 0, 0. No memory is allocated; the first <code>put</code> creates the array. This way <code>clear()</code> can return to exactly this state (T13).");
+});
+
+def("copy", "Why is copying forbidden?", () => ({ diag: "c0" }), (s, step) => {
+  step([199, 200], "If copying were allowed, <code>b = a</code> would only copy the <code>buckets_</code> pointer, and both objects would point to the <b>same</b> nodes.");
+  s.diag = "c1"; step([199, 200], "When <code>a</code> is destroyed, its destructor deletes the nodes. Then, when <code>b</code> is destroyed, it tries to delete the <b>same</b> nodes again: a double free, and the program crashes.");
+  s.diag = "c2"; step([199, 200], "With <code>= delete</code>, copying and assignment become compile errors, so this danger can never happen. These two lines come from the template.");
+});
+
+def("dtor", "Destructor", () => ({ arr: table(BASE6, 8), count: 6 }), (s, step) => {
+  step([257], "<code>~StudentIndex() { clear(); }</code>: when the object is destroyed, <code>clear()</code> is called, so all memory is given back even if the user never calls <code>clear</code> (T15). <code>override</code>: it overrides Index's virtual destructor. It does not replace it, though: after our destructor, the destructor of <code>Index</code> also runs.");
+  s.arr = null; s.bc = 0; s.count = 0;
+  step([257], "Result: all nodes, the letter copies and the array have been given back.");
+});
+
+def("make_index", "make_index: from the template, unchanged", () => ({ diag: "mk" }), (s, step) => {
+  step([260, 261, 262, 263, 264, 265], "This part comes from the template and must not be changed. <code>make_index(\"student\")</code> creates our <code>StudentIndex</code> in tracked memory with <code>memory::make</code>, and uses <code>memory::destroy</code> to delete it. The tests and the search engine get the index from here.");
+});
+
+window.FF = { SCENES, H, B, esc, table, BASE6 };
+})();
+
+/* Per-line explanations. t = what the line does, y = why, k = [question, answer], sc = scene id. */
+window.LINES = {
+136: { t: "Marker placed by the template: the part we wrote starts here.", y: "Rule: we may only change what is between BEGIN and END. We did not touch any line outside these markers.", k: ["Did you change anything outside the markers?", "No. All our code is between lines 136 and 267; everything outside is exactly the same as the template."], sc: "overview" },
+137: { t: "Puts our code in the same <code>findfast</code> namespace as the template.", y: "This lets us use template names like <code>Index</code>, <code>Record</code> and <code>memory</code> without any prefix.", sc: "overview" },
+138: { t: "Comment line: says in one sentence what the code is (a hash table with separate chaining).", y: "The compiler ignores comments; they are written for the reader.", sc: "overview" },
+140: { t: "Comment: <code>buckets_</code> is an array of linked lists (chains); a word goes into the chain at position <code>hash % bucket_count_</code>.", y: "A summary of the structure. If the examiner asks \"what structure is this?\", you can point to this comment and explain it.", sc: "overview" },
+143: { t: "Defines the <code>StudentIndex</code> class; it derives from the template's <code>Index</code> interface.", y: "The search engine uses the index as an <code>Index</code>; we fill in its virtual functions (put, find, erase, size, clear). <code>final</code>: no other class can derive from this class (the template already had it).", k: ["Why <code>public Index</code>?", "The template uses the index as an <code>Index*</code>. Public inheritance lets our object be passed as an <code>Index</code>, so <code>put</code> calls go to our functions."], sc: "class" },
+144: { t: "The definition of a node (one element of a list) starts here.", y: "Each word is stored in a node; nodes are linked by <code>next</code> to form a list. <code>struct</code>: members are public by default, so the class's functions can access them directly, like <code>node->next</code>. Node is defined in the private part of the class; it is not visible from outside, only StudentIndex uses it.", k: ["What is in a node?", "A <code>Record</code> (the word + its number) and a <code>next</code> pointer."], sc: "node" },
+145: { t: "<code>Record record;</code>: the word and its list number (ListId).", y: "<code>Record</code> comes ready-made from the template. The <code>Key</code> inside it copies the characters into tracked memory that it allocates itself, so we did not have to write the owned copy ourselves.", k: ["Where is the copy of the word made?", "In the constructor of the Key inside Record: it allocates space with <code>memory::allocate</code> and copies the characters. When we build the node with <code>memory::make&lt;Node&gt;</code>, this happens automatically."], sc: "node" },
+146: { t: "<code>Node* next;</code>: the address of the next node in the same bucket; <code>nullptr</code> in the last node.", y: "This pointer is what makes the linked list. It is singly linked: each node knows only the next node, not the previous one. We did not write <code>= nullptr</code> here, because Node's only constructor (149) always sets <code>next</code>.", k: ["How do you know where the list ends?", "The last node's <code>next</code> is <code>nullptr</code>; the loops run while <code>node != nullptr</code>."], sc: "node" },
+148: { t: "The node's constructor: takes the word, the number and the next node.", y: "<code>memory::make&lt;Node&gt;(word, list, buckets_[i])</code> calls this constructor.", sc: "node" },
+149: { t: "Member initializer list: initializes <code>record</code> with <code>Record(word, list)</code> and <code>next</code> with the given node. The body (<code>{}</code>) is empty.", y: "The copy is made right here, while <code>record(word, list)</code> runs. Because we pass the old first node as <code>next_node</code>, the new node is linked in front of it; the bucket starts pointing to the new node through the assignment on line 210.", k: ["What does <code>: record(word, list), next(next_node)</code> mean?", "It is a member initializer list: it initializes the fields with their own constructors, before the body runs. Record's constructor copies the word."], sc: "node" },
+150: { t: "End of the <code>Node</code> struct (a struct definition ends with <code>;</code>).", sc: "node" },
+152: { t: "<code>Node** buckets_ = nullptr;</code>: the bucket array. Each element points to the first node of a list.", y: "<code>Node**</code> = \"the address of an array of Node pointers\". It starts as <code>nullptr</code>: there is no array yet. An empty index allocates no memory for a bucket array; the only thing in tracked memory is the object that <code>make_index</code> creates (32 bytes).", k: ["What does <code>Node**</code> mean?", "The address of an array whose elements are <code>Node*</code>. <code>buckets_[i]</code> is the first node of list i."], sc: "fields" },
+153: { t: "<code>size_t bucket_count_ = 0;</code>: the length of the array, i.e. the number of buckets.", y: "The bucket number is found with <code>% bucket_count_</code>. A value of 0 means \"no array\".", sc: "fields" },
+154: { t: "<code>size_t count_ = 0;</code>: the number of distinct words stored.", y: "<code>size()</code> returns it. It is O(1) because we do not count the lists every time. It is also used to decide when to grow.", sc: "fields" },
+156: { t: "Comment: the classic string hash formula.", sc: "hash" },
+157: { t: "The <code>hash</code> function: turns a word into a large number.", y: "<code>static</code>: it does not need an object, it only uses its parameter. <code>string_view</code>: reads the word without copying it (pointer + length).", k: ["What is a hash function?", "A function that turns a word into a number. The same word always gives the same number; we get the bucket number from that number."], sc: "hash" },
+158: { t: "Start with <code>h = 0</code>.", sc: "hash" },
+159: { t: "For each character: <code>h = h * 31 + character code</code>.", y: "Multiplying by 31 makes the order of the characters matter: hash(\"ab\") = 3105, hash(\"ba\") = 3135. <code>static_cast&lt;unsigned char&gt;</code>: char may be signed; this turns the character into a positive number from 0 to 255. If the sum overflows, it wraps around because <code>size_t</code> is unsigned; this is well-defined behaviour.", k: ["Why 31? What happens if it overflows?", "So that the order of the characters matters. 31 is a small odd prime, and Java uses it too. If it overflows, the unsigned number wraps around; what matters is that the same word always gives the same number."], sc: "hash" },
+160: { t: "Returns the computed number.", y: "This function does not compute the bucket number; the caller does: <code>hash(word) % bucket_count_</code>.", sc: "hash" },
+163: { t: "Comment: <code>find_node</code> returns the node that holds the word, or <code>nullptr</code>.", sc: "find_node" },
+164: { t: "<code>find_node</code>: the shared search function. <code>put</code> and <code>find</code> use it.", y: "<code>const</code>: searching does not change the table. It does not move the found node to the front and keeps no cache (the rules forbid a query cache anyway). We write the code once and use it in two places.", k: ["Why is <code>find_node</code> <code>const</code>?", "It only reads and changes nothing. In a const member function, the compiler blocks writes to the class's own fields (<code>buckets_</code>, <code>bucket_count_</code>, <code>count_</code>). But this protection is shallow: it does not reach the nodes that the pointers point to. That is why a const function can return a <code>Node*</code>, and <code>put</code> can change that node's number (205)."], sc: "find_node" },
+165: { t: "If there is no array (<code>bucket_count_ == 0</code>), it returns <code>nullptr</code> right away.", y: "With no array there are no words. Also, the <code>% bucket_count_</code> on the next line would be a division by 0: this line prevents that.", k: ["What would happen without this line?", "On an empty index we would do <code>% 0</code> (undefined behaviour, usually a crash) and read the array, which is <code>nullptr</code>."], sc: "find_node" },
+166: { t: "Gets the first node of the only list where the word can be: <code>buckets_[hash(word) % bucket_count_]</code>.", y: "We walk only this list, not the whole table; this is why it is fast.", k: ["Why is a hash table fast?", "We compute the word's bucket directly and look only at that short list. Because the load factor is ≤ 1, the list is very short on average."], sc: "find_node" },
+167: { t: "Loops until it reaches the end of the list (<code>nullptr</code>).", sc: "find_node" },
+168: { t: "Compares the stored word with the word we are looking for; if they are equal, returns this node.", y: "<code>record.word.view()</code> gives the Key's characters as a <code>string_view</code>. <code>==</code> checks the length first, then the characters: O(L). Different words can be in the same bucket (a collision), so we must compare the word itself.", k: ["What is a collision?", "Two different words landing in the same bucket. They sit in the same list; here we compare the words one by one to find the right one."], sc: "find_node" },
+169: { t: "Moves to the next node: <code>node = node->next</code>.", sc: "find_node" },
+171: { t: "The list has ended and the word was not found: returns <code>nullptr</code>.", sc: "find_node" },
+174: { t: "Comment: <code>grow</code> doubles the number of buckets (8 the first time) and moves the nodes into the new array.", sc: "grow" },
+176: { t: "<code>grow()</code>: makes the table bigger.", y: "Only <code>put</code> calls it: before adding a new word, if <code>count_ >= bucket_count_</code>. The goal is to keep the lists short; a chained table never really gets \"full\".", k: ["When exactly does the table grow?", "Before adding a new word, if the number of words equals the number of buckets. 8 buckets hold 8 words; when the 9th word is added, it grows to 16."], sc: "grow" },
+177: { t: "New number of buckets: 8 if there is no array, otherwise twice as many.", y: "<code>condition ? a : b</code> is a short if-else. Doubling makes growing rare: the total number of moves is less than 2n, so on average there is a constant number of moves per insert. Each move recomputes the hash (185, O(L)), so <code>put</code> is amortised O(L).", k: ["Why do you double the size?", "Growing happens when a new word arrives while the table holds 8, 16, 32… words (that is, at the 9th, 17th, 33rd word). Over n inserts, the total number of moves is less than 2n. So on average there is a constant number of moves per insert. Each move recomputes the hash (line 185, O(L)), so put is amortised O(L)."], sc: "grow" },
+178: { t: "Allocates the new array with <code>memory::allocate</code> (new_count pointers).", y: "<code>memory::allocate</code> instead of <code>new</code>: the rules require all memory to be tracked. <code>allocate</code> returns <code>void*</code>; we convert it to <code>Node**</code> with <code>static_cast</code>. At this moment the old and the new array are both in memory.", k: ["Why didn't you use <code>new</code>?", "The rules forbid untracked memory; the template's memory measurement only counts memory obtained with <code>memory::allocate</code>."], sc: "grow" },
+179: { t: "Sets every bucket of the new array to <code>nullptr</code>.", y: "<code>allocate</code> does not zero the memory; it may contain random values. Empty list = <code>nullptr</code>.", k: ["What would happen without this loop?", "The buckets would keep random addresses. Line 186 would write this garbage value into the nodes' <code>next</code>, and find_node would follow it as if it were a node: undefined behaviour, most likely a crash."], sc: "grow" },
+181: { t: "Loops over every bucket of the old array.", sc: "grow" },
+182: { t: "Gets the first node of that bucket.", sc: "grow" },
+183: { t: "Loops over every node in the old list.", sc: "grow" },
+184: { t: "Saves <code>next</code>: the rest of the old list.", y: "Line 186 will overwrite <code>node->next</code>; if we did not save it, we would lose the rest of the old list.", k: ["Why do you save <code>next</code> first?", "When we link the node into the new list, its <code>next</code> changes. We must save in advance where to continue in the old list."], sc: "grow" },
+185: { t: "The node's new bucket number: <code>hash % new_count</code>.", y: "The bucket number depends on the number of buckets, so it is recomputed for every word, and the word's bucket can change (“data”: bucket 2 with 8 buckets, bucket 10 with 16 buckets).", k: ["Isn't recomputing the hash here expensive?", "It is O(L) work per node, because we do not store the hash in the node (to keep the code simple and the node small). Growing only happens when a new word arrives while the table holds 8, 16, 32… words, so put is still amortised O(L)."], sc: "grow" },
+186: { t: "Links the node at the front of the new list (1/2): <code>node->next = new_buckets[j]</code>.", y: "The word is not copied and the node stays where it is; only pointers change.", sc: "grow" },
+187: { t: "The head of the new list is now this node (2/2): <code>new_buckets[j] = node</code>.", sc: "grow" },
+188: { t: "Moves to the next node in the old list (the one we saved on 184).", sc: "grow" },
+192: { t: "Frees the old array.", y: "The old array is empty now. The nodes are not deleted; they are in the new array. <code>deallocate</code>, not <code>destroy</code>: the array was obtained as raw memory with <code>allocate</code> (178), and it holds no object whose destructor needs to run. The first time, <code>buckets_</code> is nullptr, and <code>deallocate(nullptr)</code> does nothing.", k: ["How much extra memory does growing need?", "While the new array (2b pointers) is allocated, the old array (b pointers) is still there, so for a moment both are in memory (64 + 128 bytes when going from 8 to 16 buckets). Nodes and words are not copied, so there is no other extra memory. The old array is freed on this line."], sc: "grow" },
+193: { t: "The field now points to the new array.", sc: "grow" },
+194: { t: "Updates the number of buckets.", sc: "grow" },
+197: { t: "<code>public:</code> everything after this can be called from outside.", y: "Everything above (Node, the fields, hash, find_node, grow) is private: only the class's own functions use it.", sc: "class" },
+198: { t: "Constructor: its body is empty.", y: "The fields get their initial values on 152–154. We do not allocate memory here; the first <code>put</code> creates the array. This way <code>clear()</code> can return to exactly this state (T13). This line comes from the template and cannot be removed: because a copy constructor is declared on 199 (even with <code>= delete</code>), the compiler does not generate the default constructor by itself. Without this line, <code>memory::make&lt;StudentIndex&gt;()</code> in <code>make_index</code> would not compile.", k: ["Why is the constructor empty?", "The fields are initialized where they are declared, and memory is allocated on the first put. An empty index allocates no memory for a bucket array; only the object itself (32 bytes) exists."], sc: "ctor" },
+199: { t: "Forbids the copy constructor (<code>= delete</code>).", y: "A copy would only copy the pointer, so both objects would try to delete the same nodes (double free). This line comes from the template.", k: ["Why is copying forbidden?", "Both objects would point to the same nodes, and both destructors would delete the same memory. With delete, this becomes a compile error."], sc: "copy" },
+200: { t: "Forbids assignment (<code>a = b</code>).", y: "Same reason: it stops two objects from sharing the same nodes.", sc: "copy" },
+202: { t: "<code>put</code>: adds the word or updates its number.", y: "<code>override</code>: it replaces the virtual function in Index; if the signature were different, the compiler would report an error.", k: ["What does <code>put</code> do step by step?", "Search with find_node; if the word exists, only change its number. Otherwise, if the number of words has reached the number of buckets, grow first; then compute the bucket, add the new node at the front of the list, and increase count_."], sc: "put_new" },
+203: { t: "Checks whether the word already exists.", y: "We must never create two records for one word (T04).", sc: "put_existing" },
+204: { t: "If it was found (the node exists):", sc: "put_existing" },
+205: { t: "Only changes its number.", y: "No second record; <code>count_</code> does not change (T04, T12).", k: ["<code>find_node</code> is const, so how can we change this node?", "const only protects the object's own fields (<code>buckets_</code>, <code>bucket_count_</code>, <code>count_</code>). The nodes live in separate memory; find_node only gives us their addresses (<code>Node*</code>). The change is made by put, which is not const, not by find_node."], sc: "put_existing" },
+206: { t: "Returns from the function.", sc: "put_existing" },
+208: { t: "New word: if the number of words has reached the number of buckets, grow first.", y: "The load factor (words/buckets) always stays ≤ 1, so the lists stay short. 8 buckets hold 8 words; before the 9th word is added, the table grows to 16. On the first put, 0 >= 0 is true → grow creates the first 8 buckets.", k: ["Why <code>&gt;=</code>? What if you wrote <code>&gt;</code>?", "On the first put, 0 &gt; 0 would be false: grow would not be called, the array would never be created, and line 209 would do <code>% 0</code> (division by 0). Also, a 9th word would go into 8 buckets and the load factor would go above 1. With <code>&gt;=</code>, the first put creates the array and the load factor stays at most 1."], sc: "put_grow" },
+209: { t: "Bucket number: <code>hash(word) % bucket_count_</code>.", y: "It must be computed <b>after</b> grow, because the number of buckets may have changed. The hash is computed here for the second time (the first time was in find_node). It is O(L), so it does not change the complexity; we kept it this way to keep the code simple.", k: ["Aren't you computing the hash twice?", "Yes, but both are O(L), so the complexity does not change. And since grow can change the number of buckets, we have to recompute the bucket here anyway."], sc: "put_new" },
+210: { t: "Builds the new node and adds it at the front of the list.", y: "<code>memory::make&lt;Node&gt;</code> builds the node in tracked memory (Record copies the word). <code>next</code> = the old first node; the bucket now points to the new node. Adding at the front is O(1).", k: ["Why do you add at the front of the list?", "O(1): there is no need to walk to the end. The order inside the list does not matter."], sc: "put_new" },
+211: { t: "Increases the word count by one.", sc: "put_new" },
+214: { t: "<code>find</code>: searches for the word; if it finds it, writes its number into <code>result</code>.", y: "<code>result</code> is a reference (<code>&amp;</code>): we write into the caller's variable.", k: ["Why isn't <code>find</code> <code>const</code>? <code>find_node</code> is const.", "<code>Index::find</code> in the template is not const, and to <code>override</code> it the signature must be exactly the same. Still, inside it only calls <code>find_node</code> and does not change the table."], sc: "find" },
+215: { t: "Uses the shared search function.", sc: "find" },
+216: { t: "If the word was not found, returns <code>false</code> and does not touch <code>result</code>.", y: "Test T05 checks that <code>result</code> does not change when the word is not found.", k: ["What happens if <code>find</code> does not find the word?", "It returns false and never writes to result; the caller's old value stays."], sc: "find" },
+217: { t: "If it was found, writes the number into <code>result</code>.", sc: "find" },
+218: { t: "Returns <code>true</code>.", sc: "find" },
+221: { t: "<code>erase</code>: deletes the word.", y: "To delete a node we also need the previous node. That is why it does not use <code>find_node</code> and walks the list itself.", k: ["Why doesn't <code>erase</code> use <code>find_node</code>?", "find_node only gives us the node itself; to unlink it, we also need the previous node. In a singly linked list we cannot go back."], sc: "erase_middle" },
+222: { t: "If there is no array, there is nothing to delete: <code>false</code>.", y: "Also, the <code>% bucket_count_</code> on the next line would be a division by 0; this line prevents that.", k: ["What would happen without this line?", "Calling erase on an index that never had a put, or was cleared, would do <code>% 0</code> on line 223 (undefined behaviour, usually a crash). T10 tests exactly this: <code>erase(\"unknown\")</code> on an empty index."], sc: "erase_missing" },
+223: { t: "Computes the word's bucket.", sc: "erase_middle" },
+224: { t: "<code>prev = nullptr</code>: there is no previous node yet.", y: "In a singly linked list we cannot go back, so we must keep track of the previous node ourselves while we walk.", sc: "erase_middle" },
+225: { t: "Starts from the first node of the list.", sc: "erase_middle" },
+226: { t: "Loops until the list ends.", sc: "erase_middle" },
+227: { t: "Is this node the word we are looking for?", sc: "erase_middle" },
+228: { t: "If it is the first node: the bucket now points to the node after it.", y: "The pointer to the first node is the bucket itself.", k: ["What happens if the deleted node is the head of the list?", "prev is nullptr; with buckets_[i] = node->next, the bucket now points to the second node."], sc: "erase_head" },
+229: { t: "Otherwise: the previous node now points to the node after the deleted one.", y: "The deleted node is skipped, so it is no longer in the list.", k: ["How do you remove a node from the middle?", "prev->next = node->next: the previous node skips the deleted one and points to the node after it."], sc: "erase_middle" },
+230: { t: "Frees the node and its copy of the word.", y: "<code>memory::destroy</code>: ~Node → ~Record → ~Key (the characters are freed), then the node's memory. The order matters: first we unlink the node from the list on 228/229 (this reads <code>node->next</code>), then we delete it. The other way round, we would read the <code>next</code> of a deleted node.", k: ["What does <code>memory::destroy</code> free?", "First it runs the destructor: ~Record, and inside it ~Key frees the characters. Then it frees the node's own memory."], sc: "destroy" },
+231: { t: "Decreases the word count by one.", sc: "erase_middle" },
+232: { t: "<code>true</code>: deleted.", sc: "erase_middle" },
+234: { t: "Before moving on, the current node becomes the \"previous\" node.", sc: "erase_middle" },
+235: { t: "Moves to the next node.", sc: "erase_middle" },
+237: { t: "The list has ended and the word was not there: <code>false</code>.", y: "Nothing changed; <code>count_</code> did not decrease (T10).", sc: "erase_missing" },
+240: { t: "<code>size()</code>: returns the number of words.", y: "O(1) because we keep a counter. <code>const</code>: it changes no field. <code>Index::size()</code> in the template is also const, so const is required to <code>override</code> it (<code>check_size</code> in the tests takes the index as a <code>const Index&amp;</code> and calls <code>size()</code>).", k: ["What is the complexity of <code>size</code>?", "O(1): it returns count_."], sc: "size" },
+242: { t: "<code>clear()</code>: deletes everything and makes the object like new.", k: ["What if <code>clear</code> is called twice?", "The first call sets buckets_ to nullptr and bucket_count_ to 0. On the second call the loop does not run, and deallocate(nullptr) does nothing."], sc: "clear" },
+243: { t: "Loops over every bucket.", y: "On a second <code>clear</code>, <code>bucket_count_</code> is 0, so the loop does not run at all.", sc: "clear" },
+244: { t: "Gets the first node of the bucket.", sc: "clear" },
+245: { t: "Loops over every node in the list.", sc: "clear" },
+246: { t: "Reads <code>next</code> <b>before deleting</b> the node.", y: "After <code>destroy</code>, that memory is no longer ours; reading it would be a use-after-free bug.", k: ["Why do you read <code>next</code> before <code>destroy</code>?", "After the node is deleted, its memory is freed; reading next afterwards would be a use-after-free (undefined behaviour)."], sc: "clear" },
+247: { t: "Frees the node and its copy of the word.", sc: "destroy" },
+248: { t: "Moves to the next node, which we saved.", sc: "clear" },
+251: { t: "Frees the array.", y: "If <code>buckets_</code> is nullptr (second clear), <code>deallocate(nullptr)</code> does nothing.", k: ["Why <code>deallocate</code> here and not <code>destroy</code>?", "Rule: raw memory obtained with <code>allocate</code> is freed with <code>deallocate</code>; an object built with <code>make</code> is freed with <code>destroy</code>. The array was obtained with <code>allocate</code> (178) and holds only pointers, so no destructor is needed. The nodes were built with <code>make</code>, so they are deleted with <code>destroy</code> on 247."], sc: "clear" },
+252: { t: "<code>buckets_ = nullptr</code>.", y: "So that it does not point to freed memory. The destructor also calls <code>clear()</code>, so this line is needed even if the user calls clear only once.", k: ["What would happen without this line?", "<code>buckets_</code> would keep pointing to the freed array. Then either the clear called by the destructor (251) or the grow in the next put (192) would <code>deallocate</code> the same array a second time: a double free. T12, T13 and T14 run exactly this sequence."], sc: "clear" },
+253: { t: "<code>bucket_count_ = 0</code>.", y: "The main reason: <code>find_node</code> (165) and <code>erase</code> (222) check for \"no array\" with <code>bucket_count_ == 0</code>. If we did not set it to 0, a <code>find</code> after clear would read the array, which is nullptr (a crash; T13 does a find after clear). Also, this way the loop does not run on a second clear, and the next put creates 8 buckets again through grow.", sc: "clear" },
+254: { t: "<code>count_ = 0</code>: <code>size()</code> is now 0.", sc: "clear" },
+257: { t: "Destructor: only calls <code>clear()</code>.", y: "All memory is freed even if the user never calls <code>clear</code> (T15). <code>override</code>: it overrides Index's virtual destructor (from the template). It does not replace it: after our destructor finishes, <code>Index</code>'s destructor also runs automatically.", k: ["What does the destructor do?", "It calls clear(), so when the object is destroyed, all nodes, character copies and the array are freed."], sc: "dtor" },
+258: { t: "End of the class.", sc: "class" },
+260: { t: "<code>make_index</code>: comes from the template; we did not change it.", y: "We are not allowed to change this function. It creates our <code>StudentIndex</code> with <code>memory::make</code> and uses <code>memory::destroy</code> to delete it.", k: ["Did you write <code>make_index</code>?", "No, it was in the template and we were told not to change it. The tests and the engine get the index from this function."], sc: "make_index" },
+261: { t: "If the requested name is not \"student\", it throws an error (from the template).", sc: "make_index" },
+262: { t: "Creates an object of our class with <code>memory::make&lt;StudentIndex&gt;()</code> and puts it into the <code>IndexPtr</code> smart pointer (from the template).", y: "The object is also in tracked memory; our constructor (198) runs here. About the <code>{[](Index* index) {</code> at the end of the line: the outer <code>{</code> builds an <code>IndexDeleter</code>. The lambda inside has an empty capture (<code>[]</code>), so it converts to a plain function pointer, which is stored in the <code>destroy</code> field of <code>IndexDeleter</code>.", sc: "make_index" },
+263: { t: "The deleter: when the pointer is released, <code>memory::destroy</code> is called, and it runs our destructor (257) (from the template).", y: "It is called when the <code>IndexPtr</code> is destroyed or <code>reset()</code> (T15). <code>static_cast&lt;StudentIndex*&gt;</code>: converts the <code>Index*</code> we have to its real type, so <code>memory::destroy</code> destroys the object as the type that <code>memory::make</code> built and frees its memory.", sc: "make_index" },
+264: { t: "<code>}});</code>: closes, in order, the lambda's body, the <code>{ }</code> initialization of <code>IndexDeleter</code>, the <code>IndexPtr(...)</code> call and the <code>return</code> statement (from the template).", sc: "make_index" },
+266: { t: "Closes the <code>findfast</code> namespace opened on line 137.", sc: "make_index" },
+267: { t: "The template's marker: our region ends here.", sc: "make_index" },
+};
+
+/* Questions (same as the study list). l = lines to highlight, sc = scene. must = almost certainly asked. */
+window.QUESTIONS = [
+ { g: "A. General" },
+ { q: "Which data structure did you use?", a: "A hash table with separate chaining: an array of linked lists.", l: [138, 140, 143], sc: "overview" },
+ { q: "Why a hash table?", a: "On average, put, find and erase take time that does not depend on the number of words (O(L), L = word length; this is the \"average O(1)\" from textbooks), because we look at only one short list. Searching a linked list is O(n); a balanced tree is O(log n) and needs longer code because of tree rotations.", l: [166], sc: "overview" },
+ { q: "What is a hash table, in one sentence?", a: "An array where we compute an element's position from the element itself with a formula and go straight to that position.", l: [157, 166], sc: "hash" },
+ { q: "What is a collision, and how do you handle it?", a: "Two different words landing in the same bucket. Both stay in the same list; we compare the words one by one until we find the right one.", l: [167, 168, 169], sc: "find_node" },
+ { q: "Why didn't you use std::unordered_map?", a: "The rules forbid standard containers; we had to write the structure ourselves.", l: [143], sc: "overview" },
+ { g: "B. Parts of the code" },
+ { q: "What is in a node?", a: "The template's Record (the word + its list number) and next, which points to the next node in the same list; it is nullptr in the last node.", l: [144, 145, 146], sc: "node" },
+ { q: "Where is the copy of the word made?", a: "When memory::make<Node> builds the node, it builds the Record, and the Record builds the Key; the Key allocates tracked memory and copies the characters.", l: [145, 149, 210], sc: "node" },
+ { q: "Why do you have to copy it?", a: "The incoming string_view is only a pointer + length; it does not own the characters. The caller may delete its text after put returns (T08).", l: [145], sc: "node" },
+ { q: "What are the fields for?", a: "buckets_ is the bucket array (each element is the first node of a list), bucket_count_ is the number of buckets, and count_ is the number of words.", l: [152, 153, 154], sc: "fields" },
+ { q: "What does Node** mean?", a: "The address of an array of Node* pointers; each element points to the head of a list.", l: [152], sc: "fields" },
+ { q: "What is your hash function?", a: "h starts at 0, and for each character h = h * 31 + the character code. The bucket number is h % bucket_count_.", l: [157, 158, 159, 160], sc: "hash" },
+ { q: "Why 31?", a: "So that the order of the characters matters: hash(\"ab\") = 3105, hash(\"ba\") = 3135. If we just added the codes, both would be 195. 31 is a small odd prime; Java uses it too.", l: [159], sc: "hash" },
+ { q: "What happens if h overflows?", a: "size_t is unsigned, so on overflow it wraps around; this is well-defined behaviour in C++. What matters is that the same word always gives the same number.", l: [159], sc: "hash" },
+ { q: "Why static_cast<unsigned char>?", a: "On some compilers char is signed: bytes above 127 (for example, the bytes of Turkish letters) would become negative numbers. Without the cast the program would still work (the same word would still always give the same number), but the hash would be different on different compilers. The cast turns every byte into a positive number from 0 to 255, so the hash is the same everywhere.", l: [159], sc: "hash" },
+ { q: "What does find_node do, and why is it const?", a: "It walks the list of the right bucket looking for the word; it returns the node if it finds it, otherwise nullptr. const: it never changes the table. put and find both use it.", l: [164, 165, 166, 167, 168, 169, 171], sc: "find_node" },
+ { q: "What does put do step by step?", a: "Search with find_node; if the word exists, only change its number. Otherwise, if the number of words has reached the number of buckets, grow first; then compute the bucket, add the new node at the front of the list, and increase count_.", l: [202, 203, 204, 205, 206, 208, 209, 210, 211], sc: "put_new", must: true },
+ { q: "Why do you add at the front of the list?", a: "O(1): there is no need to walk to the end. The order inside the list does not matter.", l: [210], sc: "put_new" },
+ { q: "Why do you compute the bucket number after grow?", a: "grow changes the number of buckets; if we computed it before, we would use the old count and put the word in the wrong bucket.", l: [208, 209], sc: "put_grow" },
+ { q: "Aren't you computing the hash twice?", a: "Yes: once in find_node and once when inserting. Both are O(L), so the complexity does not change; we kept it this way to keep the code simple.", l: [203, 209], sc: "put_new" },
+ { q: "What does find do if it does not find the word?", a: "It returns false and does not touch result (T05).", l: [216], sc: "find" },
+ { q: "How does erase work?", a: "While walking the list, we keep the previous node (prev). When we find the word, the previous node skips the deleted one (if it is the first node, the bucket itself does this). Then we delete the node with memory::destroy and decrease count_.", l: [221, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 234, 235], sc: "erase_middle", must: true },
+ { q: "Why didn't you use find_node in erase?", a: "To delete a node we need the previous node, but find_node only gives the node itself. In a singly linked list we cannot go back.", l: [224, 229, 234], sc: "erase_middle" },
+ { q: "What does memory::destroy free?", a: "First it runs the destructor: ~Record, which runs ~Key, and the characters are freed. Then it frees the node's own memory.", l: [230, 247], sc: "destroy" },
+ { q: "When exactly does the table grow?", a: "Before adding a new word, if the number of words equals the number of buckets. 8 buckets hold 8 words; at the 9th word the table grows to 16.", l: [208], sc: "put_grow", must: true },
+ { q: "What does grow do?", a: "It creates a new array: 8 buckets the first time, then twice as many each time. It recomputes each node's bucket with the new count and links the node there (no copying, only pointers change). Then it frees the old array.", l: [176, 177, 178, 179, 181, 182, 183, 184, 185, 186, 187, 188, 192, 193, 194], sc: "grow" },
+ { q: "In grow, why do you save next first?", a: "Line 186 overwrites node->next; if we did not save it, we would lose the rest of the old list.", l: [184, 186], sc: "grow" },
+ { q: "What does clear do?", a: "It deletes every node of every list, then frees the array; it sets buckets_ to nullptr and the counters to 0. The object can be used again.", l: [242, 243, 244, 245, 246, 247, 248, 251, 252, 253, 254], sc: "clear" },
+ { q: "In clear, why do you read next before destroy?", a: "After destroy, that memory is no longer ours; reading it would be a use-after-free bug.", l: [246, 247], sc: "clear" },
+ { q: "What if clear is called twice?", a: "The first call sets buckets_ to nullptr and bucket_count_ to 0. On the second call the loop does not run and deallocate(nullptr) does nothing, so nothing is deleted twice.", l: [243, 251, 252, 253], sc: "clear", must: true },
+ { q: "What does the destructor do?", a: "It only calls clear(), so all memory is freed even if the user never calls clear (T15).", l: [257], sc: "dtor" },
+ { q: "Why is the constructor empty?", a: "The fields get their initial values where they are declared, and the first put creates the array. So an empty index holds no memory for a bucket array (only the object's own 32 bytes).", l: [198, 152, 153, 154], sc: "ctor" },
+ { q: "Why is copying = delete?", a: "If two objects shared the same nodes, both would delete the same memory when they are destroyed (a double free). These lines come from the template.", l: [199, 200], sc: "copy" },
+ { g: "C. Complexity" },
+ { q: "What is the complexity of find?", a: "n is the number of words, L is the word length. Average O(L): the hash and the comparison read L characters, and the list is very short on average. In the worst case (all words in the same bucket) it is O(n·L).", l: [159, 166, 168], sc: "find_node", must: true },
+ { q: "Why is put amortised O(L)?", a: "Each put computes one hash and compares against a short list: O(L). Growing costs O(n·L), but because the array doubles, it only happens when a new word arrives while the table holds 8, 16, 32… words. Over n inserts the total number of moves is less than 2n, so on average there is a constant number of moves per insert (each one O(L)). In total: amortised O(L).", l: [177, 208], sc: "put_grow" },
+ { q: "What is the load factor, and what is yours?", a: "Number of words / number of buckets. Ours is at most 1, because we grow when the number of words reaches the number of buckets.", l: [208], sc: "put_grow" },
+ { q: "What is the complexity of size and clear?", a: "size is O(1): it returns the counter. clear is O(n + b) (n = number of words, b = number of buckets): each bucket is visited once, each node is deleted once, and the array is freed once.", l: [240, 242], sc: "clear" },
+ { q: "Does the worst case happen in practice?", a: "Not with the word sets we tried. After inserting 100,000 words (131,072 buckets), the longest list had 5 nodes. While inserting, there are some moments with slightly longer lists (with the keys term0, term1…, at most 10 nodes, at about 25,000 words), but that is still very short next to thousands of words. It never happened that all the words landed in one bucket.", l: [166], sc: "overview" },
+ { g: "D. Memory" },
+ { q: "How much memory does each word use?", a: "The node is 32 bytes (Record 24 + next 8), plus L bytes for the word's characters, plus 8 bytes per bucket.", l: [145, 146], sc: "node" },
+ { q: "Extra memory while growing?", a: "The old and the new array exist together for a moment. Nodes are not copied, so the extra memory is only the size of the old array, and it is freed when grow finishes.", l: [178, 192], sc: "grow" },
+ { q: "Does erase shrink the table?", a: "No, the array stays the same; only the node is deleted. clear and the destructor free all the memory.", l: [230], sc: "erase_middle" },
+ { g: "E. Tests" },
+ { q: "How did you test it?", a: "All 20 tests in the template pass. We tried up to 300,000 keys, and the memory error checker (AddressSanitizer) reports nothing. We also wrote 11 tests of our own.", l: [], sc: "overview" },
+];
+
+(() => {
+const { SCENES, H, B, esc } = window.FF;
+const $ = id => document.getElementById(id);
+const LAST = FIRST + CODE.length - 1;
+const KW = /\b(struct|class|public|static|const|return|if|else|while|for|void|bool|size_t|override|final|delete|namespace|nullptr|true|false|char|throw)\b/g;
+
+/* ================= code viewer ================= */
+function hl(line) {
+  const k = line.indexOf("//");
+  const code = k < 0 ? line : line.slice(0, k), cm = k < 0 ? "" : line.slice(k);
+  return esc(code).replace(KW, '<span class="kw">$1</span>') + (cm ? `<span class="cm">${esc(cm)}</span>` : "");
+}
+$("code").innerHTML = CODE.map((t, i) => `<div class="cl" role="option" tabindex="-1" data-n="${FIRST + i}"><span class="no">${FIRST + i}</span><span class="tx">${hl(t) || " "}</span></div>`).join("");
+const lineEl = n => $("code").querySelector(`.cl[data-n="${n}"]`);
+function markLines(cls, lines) {
+  $("code").querySelectorAll("." + cls).forEach(e => e.classList.remove(cls));
+  (lines || []).forEach(n => { const e = lineEl(n); if (e) e.classList.add(cls); });
+}
+function scrollToLine(n) {
+  const e = lineEl(n), box = $("code"); if (!e) return;
+  const top = e.offsetTop - box.offsetTop, h = box.clientHeight;
+  if (top < box.scrollTop + 20 || top > box.scrollTop + h - 40) box.scrollTop = Math.max(0, top - h / 3);
+}
+
+/* ================= line info (explicit or derived) ================= */
+function sceneForLine(n) {
+  for (let m = n; m >= FIRST; m--) if (window.LINES[m] && window.LINES[m].sc) return window.LINES[m].sc;
+  return "overview";
+}
+function info(n) {
+  const L = window.LINES[n]; if (L) return L;
+  const t = CODE[n - FIRST].trim();
+  if (!t) return { t: "Blank line: it is only there for readability.", sc: sceneForLine(n), trivial: true };
+  if (t.startsWith("//")) return { t: "Comment line: the compiler ignores it; it is a note for whoever reads the code.", sc: sceneForLine(n), trivial: true };
+  if (/^[}\s;)]+$/.test(t)) return { t: "Closing brace: it ends the block opened above (a loop, an if, or a function).", sc: sceneForLine(n), trivial: true };
+  return { t: "", sc: sceneForLine(n) };
+}
+
+/* ================= diagrams for non-table scenes ================= */
+const box = (title, inner, cls = "") => `<div class="box ${cls}"><span class="bt">${title}</span><div class="in">${inner}</div></div>`;
+const arw = '<span class="arrow">→</span>';
+function diagram(id) {
+  switch (id) {
+    case "class": return `<div class="diag">${box("template (cannot be changed)", "<b>class Index</b> &nbsp;put · find · erase · size · clear (virtual)")}${arw}${box("our code", "<b>class StudentIndex final : public Index</b>", "on")}</div>`;
+    case "class2": return `<div class="diag">${box("private (not visible from outside)", "Node · buckets_ · bucket_count_ · count_ · hash · find_node · grow", "on")}${box("public: (from line 197 on)", "constructor · put · find · erase · size · clear · destructor")}</div>`;
+    case "node0": return `<div class="diag">${box("Node (32 bytes)", box("Record record", "?", "on") + box("Node* next", "?"))}</div>`;
+    case "node1": return `<div class="diag">${box("Node", box("Record record", box("Key word", "pointer → <b>\"data\"</b> (separate block, 4 bytes)", "on") + box("ListId list", "9"), "on") + box("Node* next", "?"))}</div>`;
+    case "node2": return `<div class="diag">${box("Node", box("Record", "\"data\" · 9") + box("Node* next", "●", "on"))}${arw}${box("Node", box("Record", "\"archive\" · 8") + box("next", "nullptr"))}</div>`;
+    case "node3": return `<div class="diag">${box("memory::make&lt;Node&gt;(\"data\", 9, buckets_[2])", box("record(word, list)", "Key <b>copies</b> the characters", "on") + box("next(next_node)", "→ \"archive\"", "on"))}</div>`;
+    case "node4": return `<div class="diag">${box("Node = 32 bytes", "Key: pointer 8 + length 8 · ListId 4 · padding 4 · next 8")}${box("characters (allocated by Key)", "L bytes", "on")}</div>`;
+    case "d0": return `<div class="diag">${box("memory::destroy(node)", "1) run the destructor &nbsp; 2) give the memory back", "on")}</div>`;
+    case "d1": return `<div class="diag">${box("~Node", "")}${arw}${box("~Record", "")}${arw}${box("~Key", "memory::deallocate(characters)", "on")}</div>`;
+    case "d2": return `<div class="diag">${box("characters", "given back", "ok")}${box("Node (32 bytes)", "given back", "ok")}</div>`;
+    case "ctor": return `<div class="diag">${box("StudentIndex object (32 bytes)", "buckets_ = nullptr · bucket_count_ = 0 · count_ = 0", "on")}${box("dynamic memory", "none")}</div>`;
+    case "c0": return `<div class="diag">${box("a", "buckets_ ●")}${box("b (copy)", "buckets_ ●")}${arw}${box("the same bucket array and nodes", "\"data\" · \"archive\" · …", "on")}</div>`;
+    case "c1": return `<div class="diag">${box("~a", "deletes the nodes", "ok")}${box("~b", "<b>deletes the same nodes again</b> → double free", "bad")}</div>`;
+    case "c2": return `<div class="diag">${box("StudentIndex(const StudentIndex&amp;) = delete", "copying → compile error", "on")}${box("operator=(...) = delete", "assignment → compile error", "on")}</div>`;
+    case "mk": return `<div class="diag">${box("make_index(\"student\")", "memory::make&lt;StudentIndex&gt;()", "on")}${arw}${box("IndexPtr", "uses memory::destroy when deleting")}${box("note", "from the template, must not be changed", "dim")}</div>`;
+  }
+  return "";
+}
+
+/* ================= frame renderer ================= */
+function rows(arr, f, which) {
+  const hb = which === "new" ? f.nhb : f.hb;
+  return arr.map((ch, i) => {
+    let h = "";
+    ch.forEach((n, j) => {
+      const hot = which === "old" && f.hot && f.hot.b === i && f.hot.pos === j;
+      const tags = (f.tags[n.w] || []).map(t => `<span class="tag">${esc(t)}</span>`).join("");
+      h += `<span class="ar ${hot ? "hot" : ""}">→</span><span class="chip ${f.hl[n.w] || ""}">${tags}<b>${esc(n.w)}</b><i>${n.l}</i></span>`;
+    });
+    const hotEnd = which === "old" && f.hot && f.hot.b === i && f.hot.pos === ch.length;
+    h += (which === "new" && f.garbage) ? `<span class="ar">→</span><span class="garb">? (garbage)</span>` : `<span class="ar ${hotEnd ? "hot" : ""}">→</span><span class="nil">nullptr</span>`;
+    return `<div class="row ${hb === i ? "hb" : ""}"><div class="bidx">[${i}]</div><div class="chain">${h}</div></div>`;
+  }).join("");
+}
+function renderFrame(f) {
+  let h = "";
+  if (!f.diag || f.arr) {
+    const obj = `<span class="var obj">buckets_ = <b>${f.arr ? "array (" + f.arr.length + ")" : "nullptr"}</b></span><span class="var obj">bucket_count_ = <b>${f.arr ? f.arr.length : 0}</b></span><span class="var obj">count_ = <b>${f.count}</b></span>`;
+    const vars = Object.entries(f.vars || {}).map(([k, v]) => `<span class="var">${esc(k)} = <b>${esc(v)}</b></span>`).join("");
+    h += `<div class="vars">${obj}${vars}</div>`;
+  }
+  if (f.hash) {
+    const w = f.hash.w; let acc = 0n, lt = "";
+    for (let i = 0; i < w.length; i++) { acc = (acc * 31n + BigInt(w.charCodeAt(i))) & ((1n << 64n) - 1n); lt += `<div class="lt ${i < f.hash.k ? "on" : ""}"><b>${esc(w[i])}</b><i>${w.charCodeAt(i)}</i><i>${i < f.hash.k ? acc : "·"}</i></div>`; }
+    let extra = "";
+    if (f.hash.cmp) { const c = f.hash.cmp; extra = `<div class="hline">hash("${w}") = <b>${H(w)}</b> &nbsp; vs &nbsp; hash("${c}") = <b>${H(c)}</b> &nbsp;·&nbsp; if we only added up the codes: ${[...w].reduce((a, ch) => a + ch.charCodeAt(0), 0)} = ${[...c].reduce((a, ch) => a + ch.charCodeAt(0), 0)}</div>`; }
+    else if (f.hashMod) extra = `<div class="hline">${H(w)} % ${f.hashMod} = <b>${B(w, f.hashMod)}</b> → bucket ${B(w, f.hashMod)}</div>`;
+    h += `<div class="hashbox"><div class="letters">${lt}</div>${extra}</div>`;
+  }
+  if (f.diag) h += diagram(f.diag);
+  if (f.pending) h += `<div class="diag">${box("new node made with memory::make&lt;Node&gt;", `<span class="chip new"><b>${esc(f.pending.w)}</b><i>${f.pending.l}</i></span> next → “archive”`, "on")}</div>`;
+  const dense = n => (n > 8 ? " dense" : "");
+  if (f.arr) h += `<div><div class="arrlab">buckets_ (${f.arr.length})</div><div class="rows${dense(f.arr.length)}">${rows(f.arr, f, "old")}</div></div>`;
+  if (f.narr) h += `<div><div class="arrlab">new_buckets (${f.narr.length})</div><div class="rows${dense(f.narr.length)}">${rows(f.narr, f, "new")}</div></div>`;
+  else if (!f.diag && !f.hash) h += `<div class="hidden-answer">No bucket array yet (buckets_ = nullptr).</div>`;
+  return h;
+}
+
+/* ================= player ================= */
+let frames = [], fi = 0, timer = null, sceneId = null;
+function loadScene(id, startLine) {
+  stop();
+  sceneId = id; frames = SCENES[id].make();
+  $("scene-title").textContent = SCENES[id].title;
+  fi = 0;
+  if (startLine) { const k = frames.findIndex(f => f.lines.includes(startLine)); if (k >= 0) fi = k; }
+  show();
+}
+function show() {
+  const f = frames[fi];
+  $("cap").innerHTML = f.cap;
+  $("view").innerHTML = renderFrame(f);
+  $("p-cnt").textContent = `${fi + 1}/${frames.length}`;
+  $("p-prev").disabled = fi === 0; $("p-first").disabled = fi === 0; $("p-next").disabled = fi === frames.length - 1;
+  markLines("run", f.lines);
+  if (f.lines.length) scrollToLine(f.lines[0]);
+}
+function stop() { clearInterval(timer); timer = null; $("p-play").textContent = "Play"; }
+$("p-first").onclick = () => { stop(); fi = 0; show(); };
+$("p-prev").onclick = () => { stop(); if (fi > 0) { fi--; show(); } };
+$("p-next").onclick = () => { stop(); if (fi < frames.length - 1) { fi++; show(); } };
+$("p-play").onclick = () => {
+  if (timer) return stop();
+  if (fi >= frames.length - 1) fi = 0, show();
+  $("p-play").textContent = "Pause";
+  timer = setInterval(() => { if (fi < frames.length - 1) { fi++; show(); } else stop(); }, 1900);
+};
+
+/* ================= modes ================= */
+let mode = "line", current = 202, qIndex = 1, examLine = null, examShown = false;
+const QS = window.QUESTIONS;
+function explainLine(n) {
+  const I = info(n), raw = CODE[n - FIRST];
+  let h = `<div class="ttl"><span class="chipno">Line ${n}</span><h2>${I.trivial ? "Helper line" : "What does this line do?"}</h2></div>`;
+  h += `<div class="ln">${esc(raw.trim()) || "(empty)"}</div>`;
+  if (I.t) h += `<div class="blk"><h3>What it does</h3><p>${I.t}</p></div>`;
+  if (I.y) h += `<div class="blk"><h3>Why</h3><p>${I.y}</p></div>`;
+  if (I.k) h += `<div class="ask"><b>If the examiner asks: ${I.k[0]}</b><span>${I.k[1]}</span></div>`;
+  return h;
+}
+function navRow(extra = "") {
+  return `<div class="navrow"><button type="button" id="ln-prev">◀ Previous line</button><button type="button" id="ln-next">Next line ▶</button><span class="sp"></span>${extra}</div>`;
+}
+function selectLine(n, { scene = true } = {}) {
+  n = Math.max(FIRST, Math.min(LAST, n)); current = n;
+  markLines("sel", [n]); markLines("q", []);
+  if (mode === "exam") return renderExam();
+  if (mode !== "line") setMode("line", false);
+  $("explain").innerHTML = explainLine(n) + navRow();
+  wireNav();
+  if (scene) loadScene(info(n).sc, n);
+  scrollToLine(n);
+}
+function wireNav() {
+  const p = $("ln-prev"), x = $("ln-next");
+  if (p) p.onclick = () => selectLine(nextMeaningful(current, -1));
+  if (x) x.onclick = () => selectLine(nextMeaningful(current, +1));
+}
+function nextMeaningful(n, d) {
+  let m = n + d;
+  while (m >= FIRST && m <= LAST && info(m).trivial && !window.LINES[m]) m += d;
+  return Math.max(FIRST, Math.min(LAST, m));
+}
+function renderQuestions() {
+  let list = "", num = 0;
+  QS.forEach((x, i) => {
+    if (x.g) { list += `<div class="qgroup">${x.g}</div>`; return; }
+    num++;
+    list += `<button type="button" class="qbtn" data-i="${i}" aria-pressed="${i === qIndex}"><span class="qn">${num}</span><span>${esc(x.q)}${x.must ? '<span class="must">very likely</span>' : ""}</span></button>`;
+  });
+  const x = QS[qIndex];
+  $("explain").innerHTML = `<div class="ttl"><h2>${esc(x.q)}</h2></div><div class="ask"><b>Answer</b><span>${esc(x.a)}</span></div>${x.l.length ? `<p class="fine">The related lines are yellow in the code: ${x.l.join(", ")}. Play the animation and, as you explain, point to the line that is running.</p>` : ""}<div class="qlist" id="qlist">${list}</div>`;
+  $("qlist").querySelectorAll(".qbtn").forEach(b => b.onclick = () => { qIndex = +b.dataset.i; renderQuestions(); });
+  markLines("q", x.l); markLines("sel", []);
+  if (x.l.length) scrollToLine(x.l[0]);
+  loadScene(x.sc, x.l[0]);
+  const sel = $("qlist").querySelector('[aria-pressed="true"]'); if (sel) sel.scrollIntoView({ block: "nearest" });
+}
+const EXAM_POOL = Object.keys(window.LINES).map(Number).filter(n => window.LINES[n].y || window.LINES[n].k);
+function pickExam() { examLine = EXAM_POOL[Math.floor(Math.random() * EXAM_POOL.length)]; examShown = false; renderExam(); }
+function renderExam() {
+  if (examLine == null) { examLine = EXAM_POOL[0]; }
+  markLines("sel", [examLine]); markLines("q", []); scrollToLine(examLine);
+  let h = `<div class="ttl"><span class="chipno">Line ${examLine}</span><h2>The examiner asks about this line</h2></div><div class="ln">${esc(CODE[examLine - FIRST].trim())}</div>`;
+  h += examShown ? explainLine(examLine).replace(/^.*?<\/div><div class="ln">.*?<\/div>/s, "") : `<div class="hidden-answer">First explain it out loud in your own words: what does it do, and why is it written this way? Then reveal the answer.</div>`;
+  h += `<div class="navrow">${examShown ? "" : '<button type="button" class="primary" id="ex-show">Show answer</button>'}<button type="button" id="ex-next">Ask another line</button></div>`;
+  $("explain").innerHTML = h;
+  const s = $("ex-show"); if (s) s.onclick = () => { examShown = true; renderExam(); };
+  $("ex-next").onclick = pickExam;
+  if (examShown) loadScene(info(examLine).sc, examLine);
+  else { stop(); frames = [{ lines: [], cap: "Once you reveal the answer, this line's animation plays here.", vars: {}, hl: {}, tags: {}, diag: "ctor" }]; fi = 0; $("scene-title").textContent = "Animation"; $("cap").innerHTML = frames[0].cap; $("view").innerHTML = ""; $("p-cnt").textContent = "–"; markLines("run", []); }
+}
+function setMode(m, render = true) {
+  mode = m;
+  [["line", "tab-line"], ["q", "tab-q"], ["exam", "tab-exam"]].forEach(([k, id]) => $(id).setAttribute("aria-selected", String(k === m)));
+  if (!render) return;
+  if (m === "line") selectLine(current);
+  else if (m === "q") renderQuestions();
+  else pickExam();
+}
+$("tab-line").onclick = () => setMode("line");
+$("tab-q").onclick = () => setMode("q");
+$("tab-exam").onclick = () => setMode("exam");
+$("code").addEventListener("click", e => {
+  const el = e.target.closest(".cl"); if (!el) return;
+  const n = +el.dataset.n;
+  if (mode === "exam") { examLine = n; examShown = false; renderExam(); return; }
+  if (mode === "q") setMode("line", false);
+  selectLine(n);
+});
+document.addEventListener("keydown", e => {
+  if (e.target.closest && e.target.closest("input,textarea")) return;
+  if (mode === "line" && (e.key === "ArrowDown" || e.key === "j")) { e.preventDefault(); selectLine(nextMeaningful(current, 1)); }
+  if (mode === "line" && (e.key === "ArrowUp" || e.key === "k")) { e.preventDefault(); selectLine(nextMeaningful(current, -1)); }
+  if (e.key === "ArrowRight") $("p-next").click();
+  if (e.key === "ArrowLeft") $("p-prev").click();
+});
+document.documentElement.lang = "en";
+selectLine(202);
+window.__ss = { SCENES, info, selectLine, setMode, loadScene, framesOf: id => SCENES[id].make() };
+})();
+
+</script>
+
+</body>
+</html>

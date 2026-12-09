@@ -16,6 +16,7 @@ Our engine for the **CMP2003 Data Structures FindFast challenge**. The search te
 |---|---|
 | [`guide/EXPLANATION.md`](guide/EXPLANATION.md) | **Start here.** The code piece by piece with line numbers, complexity, memory and oral-exam Q&A |
 | [`guide/ANLATIM_TR.md`](guide/ANLATIM_TR.md) | The same guide in Turkish (Türkçe anlatım) |
+| [`guide/line-by-line.html`](guide/line-by-line.html) | **Line-by-line study tool (English):** click any line of the real code to see what it does, why, the likely exam question and an animation (download and open in a browser) |
 | [`guide/satir-satir.html`](guide/satir-satir.html) | **Line-by-line study tool (Turkish):** click any line of the real code to see what it does, why, the likely exam question and an animation (download and open in a browser) |
 | [`guide/interactive.html`](guide/interactive.html) | Interactive animation of put/find/erase/clear and growth, English and Turkish (download and open in a browser) |
 | [`TESTING.md`](TESTING.md) · [`TESTING_TR.md`](TESTING_TR.md) | How to test it on your computer, step by step (English · Türkçe) |
