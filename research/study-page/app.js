@@ -130,7 +130,14 @@ $("p-play").onclick = () => {
 };
 
 /* ================= modes ================= */
-let mode = "line", current = 202, qIndex = 1, examLine = null, examShown = false;
+let mode = "line", current = 202, qIndex = 1, examLine = null, examShown = false, fnIndex = 7;
+const SECS = window.SECTIONS || [];
+const sectionOf = n => SECS.findIndex(s => n >= s.from && n <= s.to);
+function sectionBox(n) {
+  const k = sectionOf(n); if (k < 0) return "";
+  const s = SECS[k];
+  return `<div class="secbox"><span class="sechead">Bu satır <b>${s.name}</b> bölümünde (${s.from}${s.to !== s.from ? "–" + s.to : ""}). Kısaca:</span><span>${s.s}</span><button type="button" class="linkbtn" data-fn="${k}">Bölümün tamamı →</button></div>`;
+}
 const QS = window.QUESTIONS;
 function explainLine(n) {
   const I = info(n), raw = CODE[n - FIRST];
@@ -149,8 +156,9 @@ function selectLine(n, { scene = true } = {}) {
   markLines("sel", [n]); markLines("q", []);
   if (mode === "exam") return renderExam();
   if (mode !== "line") setMode("line", false);
-  $("explain").innerHTML = explainLine(n) + navRow();
+  $("explain").innerHTML = sectionBox(n) + explainLine(n) + navRow();
   wireNav();
+  const fb = $("explain").querySelector(".linkbtn"); if (fb) fb.onclick = () => { fnIndex = +fb.dataset.fn; setMode("fn"); };
   if (scene) loadScene(info(n).sc, n);
   scrollToLine(n);
 }
@@ -179,6 +187,24 @@ function renderQuestions() {
   loadScene(x.sc, x.l[0]);
   const sel = $("qlist").querySelector('[aria-pressed="true"]'); if (sel) sel.scrollIntoView({ block: "nearest" });
 }
+function renderSections() {
+  const s = SECS[fnIndex];
+  let list = "";
+  SECS.forEach((x, i) => {
+    list += `<button type="button" class="qbtn fnbtn" data-i="${i}" aria-pressed="${i === fnIndex}"><span class="qn">${x.from}</span><span><b>${x.name}</b><br><span class="fnshort">${x.s}</span></span></button>`;
+  });
+  $("explain").innerHTML = `<div class="ttl"><span class="chipno">${s.from}${s.to !== s.from ? "–" + s.to : ""}</span><h2>${s.name}</h2></div>
+    <div class="ask"><b>Kısaca söyle:</b><span>${s.s}</span></div>
+    <div class="blk"><h3>Adım adım</h3><ul class="steps">${s.st.map(x => `<li>${x}</li>`).join("")}</ul></div>
+    ${s.cx ? `<div class="blk"><h3>Karmaşıklık / bellek</h3><p>${s.cx}</p></div>` : ""}
+    <p class="fine">Bölümün satırları kodda sarı. Aşağıdaki listede her bölümün tek cümlelik özeti var; sunumdan önce hepsini sesli oku.</p>
+    <div class="qlist fnlist" id="fnlist">${list}</div>`;
+  $("fnlist").querySelectorAll(".fnbtn").forEach(b => b.onclick = () => { fnIndex = +b.dataset.i; renderSections(); });
+  const lines = []; for (let n = s.from; n <= s.to; n++) lines.push(n);
+  markLines("q", lines); markLines("sel", []); scrollToLine(s.from);
+  loadScene(s.sc, null);
+  const sel = $("fnlist").querySelector('[aria-pressed="true"]'); if (sel) sel.scrollIntoView({ block: "nearest" });
+}
 const EXAM_POOL = Object.keys(window.LINES).map(Number).filter(n => window.LINES[n].y || window.LINES[n].k);
 function pickExam() { examLine = EXAM_POOL[Math.floor(Math.random() * EXAM_POOL.length)]; examShown = false; renderExam(); }
 function renderExam() {
@@ -195,20 +221,22 @@ function renderExam() {
 }
 function setMode(m, render = true) {
   mode = m;
-  [["line", "tab-line"], ["q", "tab-q"], ["exam", "tab-exam"]].forEach(([k, id]) => $(id).setAttribute("aria-selected", String(k === m)));
+  [["line", "tab-line"], ["fn", "tab-fn"], ["q", "tab-q"], ["exam", "tab-exam"]].forEach(([k, id]) => $(id).setAttribute("aria-selected", String(k === m)));
   if (!render) return;
   if (m === "line") selectLine(current);
   else if (m === "q") renderQuestions();
+  else if (m === "fn") renderSections();
   else pickExam();
 }
 $("tab-line").onclick = () => setMode("line");
 $("tab-q").onclick = () => setMode("q");
+$("tab-fn").onclick = () => setMode("fn");
 $("tab-exam").onclick = () => setMode("exam");
 $("code").addEventListener("click", e => {
   const el = e.target.closest(".cl"); if (!el) return;
   const n = +el.dataset.n;
   if (mode === "exam") { examLine = n; examShown = false; renderExam(); return; }
-  if (mode === "q") setMode("line", false);
+  if (mode === "q" || mode === "fn") setMode("line", false);
   selectLine(n);
 });
 document.addEventListener("keydown", e => {

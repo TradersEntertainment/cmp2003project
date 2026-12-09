@@ -149,6 +149,14 @@ button.primary{background:var(--accent);color:var(--on-accent);border-color:var(
 .rows.dense{gap:2px}.rows.dense .bidx{padding:2px 0}.rows.dense .chain{padding:10px 2px 1px}
 .logic{padding:14px 16px;display:flex;flex-direction:column;gap:8px;border-left:4px solid var(--accent)}
 .logic ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px;max-width:95ch}
+.secbox{display:flex;flex-direction:column;gap:4px;background:var(--accent-soft);border:1px solid var(--accent);border-radius:8px;padding:8px 11px}
+.secbox .sechead{font-size:13px;color:var(--muted)}
+.linkbtn{align-self:flex-start;border:0;background:none;color:var(--accent);padding:0;font-size:13px;font-weight:600;cursor:pointer}
+.linkbtn:hover{text-decoration:underline}
+ul.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:3px}
+.fnlist{max-height:420px}
+.fnbtn .fnshort{font-weight:400;color:var(--muted);font-size:13px}
+.fnbtn .qn{flex:0 0 34px}
 @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -176,6 +184,7 @@ button.primary{background:var(--accent);color:var(--on-accent);border-color:var(
 
   <div class="tabs" role="tablist" aria-label="Çalışma biçimi">
     <button type="button" role="tab" id="tab-line" aria-selected="true">Satır satır</button>
+    <button type="button" role="tab" id="tab-fn" aria-selected="false">Fonksiyonlar (14)</button>
     <button type="button" role="tab" id="tab-q" aria-selected="false">Sorular (41)</button>
     <button type="button" role="tab" id="tab-exam" aria-selected="false">Sınav modu</button>
   </div>
