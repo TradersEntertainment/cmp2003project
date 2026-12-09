@@ -3,6 +3,7 @@
 Bu dosya `findfast.cpp` içindeki kodumuzu (136–267. satırlar) parça parça Türkçe anlatır. Amaç, sözlü sınavda hocanın soracağı **her satırı** rahatça açıklayabilmen.
 
 > İngilizce sürüm: [EXPLANATION.md](EXPLANATION.md) · Etkileşimli animasyon (Türkçe/İngilizce): [interactive.html](interactive.html). İndirip tarayıcıda aç.
+> Satır satır çalışma aracı (tıklanabilir kod + animasyon): [satir-satir.html](satir-satir.html). İndirip tarayıcıda aç.
 
 **İçindekiler**
 

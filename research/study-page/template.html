@@ -1,0 +1,223 @@
+<title>FindFast Satır Satır</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: header + tabs, then a two-column study bench: real code on the left (click a line), explanation + animated stage on the right. */
+:root{
+  --bg:#EEF1F6; --surface:#FFFFFF; --sunk:#E3E8F0; --ink:#152033; --muted:#566378; --line:#CBD3E0;
+  --accent:#2450C8; --accent-soft:#DCE5FB; --on-accent:#FFFFFF;
+  --ok:#157A52; --ok-soft:#D6F0E3; --bad:#B3322B; --bad-soft:#F8DDDA; --warn:#8A5A00; --warn-soft:#FBEBC4;
+  --vio:#6B3FB0; --vio-soft:#EDE3F9; --kw:#2450C8; --cm:#7A8597;
+  --f-display:"Space Grotesk","Segoe UI",system-ui,sans-serif;
+  --f-body:"Inter","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0E131B; --surface:#171E29; --sunk:#111722; --ink:#E6EBF4; --muted:#98A5BA; --line:#2C3748;
+  --accent:#86A7FF; --accent-soft:#1F2D52; --on-accent:#0E131B;
+  --ok:#5FD3A0; --ok-soft:#143527; --bad:#FF8A80; --bad-soft:#44201E; --warn:#F2C45A; --warn-soft:#3B2E0E;
+  --vio:#C9A2F2; --vio-soft:#33224A; --kw:#86A7FF; --cm:#7F8BA0;
+  color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0E131B; --surface:#171E29; --sunk:#111722; --ink:#E6EBF4; --muted:#98A5BA; --line:#2C3748;
+  --accent:#86A7FF; --accent-soft:#1F2D52; --on-accent:#0E131B;
+  --ok:#5FD3A0; --ok-soft:#143527; --bad:#FF8A80; --bad-soft:#44201E; --warn:#F2C45A; --warn-soft:#3B2E0E;
+  --vio:#C9A2F2; --vio-soft:#33224A; --kw:#86A7FF; --cm:#7F8BA0;
+  color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55}
+.wrap{max-width:1280px;margin:0 auto;padding-block:22px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--f-display);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(24px,3.6vw,34px)}
+h2{font-size:19px}
+h3{font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+p{margin:0}
+code,.mono{font-family:var(--f-mono);font-size:.92em;font-variant-ligatures:none}
+a{color:var(--accent)}
+header{display:flex;flex-direction:column;gap:8px}
+.lede{color:var(--muted);max-width:78ch}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links a{font-size:13px;font-weight:600;text-decoration:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 11px}
+.links a:hover{border-color:var(--accent)}
+button{font:inherit;font-weight:600;font-size:14px;padding:7px 12px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabs{display:flex;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;align-self:flex-start;flex-wrap:wrap}
+.tabs button{border:0;border-radius:0;padding:8px 14px;background:var(--surface);color:var(--muted)}
+.tabs button+button{border-left:1px solid var(--line)}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--on-accent)}
+
+.bench{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:16px;align-items:start}
+@media (max-width:980px){.bench{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0}
+
+/* code viewer */
+.codebox{position:sticky;top:max(10px,env(safe-area-inset-top,0px));display:flex;flex-direction:column;max-height:calc(100vh - 24px)}
+@media (max-width:980px){.codebox{position:static;max-height:46vh}}
+.code-head{padding:9px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.code-head span{font-size:12px;color:var(--muted)}
+.code{overflow:auto;padding:6px 0;font-family:var(--f-mono);font-size:12.4px;line-height:1.62;font-variant-ligatures:none}
+.cl{display:flex;cursor:pointer;border-left:3px solid transparent;white-space:pre;min-width:max-content}
+.cl:hover{background:var(--sunk)}
+.cl .no{flex:0 0 46px;text-align:right;padding-right:12px;color:var(--muted);user-select:none}
+.cl .tx{padding-right:14px}
+.cl .kw{color:var(--kw);font-weight:600}
+.cl .cm{color:var(--cm);font-style:italic}
+.cl.run{background:var(--accent-soft);border-left-color:var(--accent)}
+.cl.sel{outline:2px solid var(--warn);outline-offset:-2px}
+.cl.q{background:var(--warn-soft)}
+
+/* explanation side */
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.explain{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.explain .ln{font-family:var(--f-mono);font-size:12.5px;background:var(--sunk);border-radius:6px;padding:7px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.explain .ttl{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.chipno{font-family:var(--f-mono);font-size:12px;background:var(--accent);color:var(--on-accent);border-radius:999px;padding:1px 9px;font-weight:600}
+.blk{display:flex;flex-direction:column;gap:3px}
+.blk p{max-width:75ch}
+.ask{border-left:3px solid var(--warn);background:var(--warn-soft);border-radius:4px;padding:8px 11px;display:flex;flex-direction:column;gap:4px}
+.ask b{font-size:14px}
+.navrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.navrow .sp{flex:1}
+.hidden-answer{border:1px dashed var(--line);border-radius:8px;padding:14px;text-align:center;color:var(--muted)}
+
+/* stage */
+.stage{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.stage-head{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.player{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.player button{padding:5px 10px;font-size:13px}
+.player .cnt{font-family:var(--f-mono);font-size:12px;color:var(--muted);min-width:52px;text-align:center}
+.cap{font-size:15px;min-height:2.6em;border-left:3px solid var(--accent);padding:4px 0 4px 10px}
+.view{display:flex;flex-direction:column;gap:10px;min-width:0}
+.vars{display:flex;flex-wrap:wrap;gap:6px}
+.var{font-family:var(--f-mono);font-size:12px;border:1px solid var(--line);border-radius:5px;padding:2px 7px;background:var(--bg)}
+.var b{color:var(--accent)}
+.var.obj{background:var(--sunk)}
+.arrlab{font-family:var(--f-mono);font-size:12px;color:var(--muted);margin-bottom:2px}
+.rows{display:flex;flex-direction:column;gap:4px}
+.row{display:grid;grid-template-columns:40px minmax(0,1fr);gap:6px;align-items:center}
+.bidx{font-family:var(--f-mono);font-size:12px;text-align:center;padding:6px 0;border-radius:5px;background:var(--sunk);border:1px solid var(--line)}
+.row.hb .bidx{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.chain{display:flex;align-items:center;gap:5px;overflow-x:auto;padding:12px 2px 3px;min-width:0}
+.ar{color:var(--muted);font-family:var(--f-mono);flex:0 0 auto}
+.nil{font-family:var(--f-mono);font-size:11px;color:var(--muted);flex:0 0 auto}
+.garb{font-family:var(--f-mono);font-size:11px;color:var(--bad);flex:0 0 auto}
+.chip{position:relative;flex:0 0 auto;display:inline-flex;gap:6px;align-items:baseline;border:1.5px solid var(--line);background:var(--bg);border-radius:6px;padding:3px 8px;font-family:var(--f-mono);font-size:12.5px;transition:border-color .2s,background .2s}
+.chip i{font-style:normal;color:var(--muted);font-size:11px}
+.chip .tag{position:absolute;top:-11px;left:4px;font-size:9.5px;font-weight:700;padding:0 4px;border-radius:3px;background:var(--warn);color:var(--bg);line-height:1.35}
+.chip .tag+.tag{left:auto;right:4px;background:var(--vio)}
+.chip.cur{border-color:var(--warn);background:var(--warn-soft)}
+.chip.prev{border-color:var(--vio);background:var(--vio-soft)}
+.chip.hit{border-color:var(--ok);background:var(--ok-soft)}
+.chip.miss{border-color:var(--bad);background:var(--bad-soft)}
+.chip.new{border-color:var(--accent);background:var(--accent-soft);animation:pop .35s}
+.chip.gone{border-color:var(--bad);background:var(--bad-soft);opacity:.55;text-decoration:line-through}
+.ar.hot{color:var(--warn);font-weight:700}
+.hashbox{background:var(--sunk);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.letters{display:flex;gap:5px;flex-wrap:wrap}
+.lt{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:5px;padding:3px 7px;font-family:var(--f-mono)}
+.lt b{font-size:14px}.lt i{font-style:normal;font-size:10.5px;color:var(--muted)}
+.lt.on{border-color:var(--accent);background:var(--accent-soft)}
+.hline{font-family:var(--f-mono);font-size:12.5px;overflow-wrap:anywhere}
+.diag{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-family:var(--f-mono);font-size:12.5px}
+.box{border:1.5px solid var(--line);border-radius:7px;background:var(--bg);padding:6px 9px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.box .bt{font-size:11px;color:var(--muted);font-family:var(--f-body);font-weight:600}
+.box.on{border-color:var(--accent);background:var(--accent-soft)}
+.box.ok{border-color:var(--ok);background:var(--ok-soft)}
+.box.bad{border-color:var(--bad);background:var(--bad-soft)}
+.box.dim{opacity:.45}
+.box .in{display:flex;gap:6px;flex-wrap:wrap}
+.arrow{color:var(--muted);font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend em{display:inline-block;width:12px;height:12px;border-radius:3px;border:1.5px solid}
+
+/* questions + exam */
+.qlist{display:flex;flex-direction:column;gap:4px;max-height:360px;overflow:auto;padding:4px}
+.qbtn{text-align:left;font-weight:500;font-size:14px;padding:7px 10px;display:flex;gap:8px}
+.qbtn .qn{font-family:var(--f-mono);color:var(--muted);flex:0 0 26px}
+.qbtn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.qgroup{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:8px 4px 2px}
+.must{color:var(--bad);font-weight:700;font-size:11px;margin-left:4px}
+.fine{font-size:12.5px;color:var(--muted)}
+.ln,.var,.hline,.diag,.chip,.arrlab,.chipno,.lt,.bidx,.nil,.garb,.cnt,.code{font-variant-ligatures:none}
+#scene-title{text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink)}
+.rows.dense{gap:2px}.rows.dense .bidx{padding:2px 0}.rows.dense .chain{padding:10px 2px 1px}
+.logic{padding:14px 16px;display:flex;flex-direction:column;gap:8px;border-left:4px solid var(--accent)}
+.logic ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px;max-width:95ch}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>FindFast Satır Satır</h1>
+    <p class="lede">Hoca kodu açıp "şu satır ne yapıyor?" diye soracak. Soldaki gerçek <code>findfast.cpp</code>'de (136–267. satırlar) bir satıra tıkla: sağda ne yaptığını, neden öyle yazıldığını, hocanın ne sorabileceğini ve o satırın tabloya ne yaptığını gösteren animasyonu görürsün. Animasyon oynarken o an çalışan satır kodda mavi yanar.</p>
+    <nav class="links" aria-label="Bağlantılar">
+      <a href="https://claude.ai/artifact/DNkjRqmmJj9SrcxNffsdLd" target="_blank" rel="noopener">Animasyonlu sunum sayfası</a>
+      <a href="https://github.com/TradersEntertainment/cmp2003project/blob/claude/funny-cori-gqz0ee/guide/ANLATIM_TR.md" target="_blank" rel="noopener">Türkçe anlatım</a>
+      <a href="https://github.com/TradersEntertainment/cmp2003project/blob/claude/funny-cori-gqz0ee/findfast.cpp" target="_blank" rel="noopener">findfast.cpp (GitHub)</a>
+    </nav>
+  </header>
+
+  <section class="panel logic" id="logic" aria-label="Kodun mantığı">
+    <h2>Kodun mantığı, 3 cümlede</h2>
+    <ol>
+      <li><b>Kelimeleri bir dizide tutuyoruz.</b> Her kelimenin yerini (kovasını) kelimeden hesapladığımız bir sayı belirliyor: her harf için <code>h = h * 31 + harf kodu</code>, sonra <code>h % kova_sayısı</code>.</li>
+      <li><b>Aynı kovaya düşen kelimeler o kovada bir bağlı listede sıralanıyor.</b> <code>put</code>, <code>find</code> ve <code>erase</code> bütün tabloyu değil sadece o tek kısa listeyi geziyor, bu yüzden hızlı.</li>
+      <li><b>Yeni bir kelime eklenirken kelime sayısı kova sayısına ulaşmışsa, önce diziyi iki katına çıkarıp her kelimeyi yeni kovasına taşıyoruz.</b> Böylece listeler hep kısa kalıyor.</li>
+    </ol>
+    <p class="fine">Tek cümleyle: "Kelimeyi bir formülle sayıya çevirip o sayının gösterdiği kovadaki kısa listeye koyuyoruz; tablo kalabalıklaşınca diziyi büyütüyoruz."</p>
+  </section>
+
+  <div class="tabs" role="tablist" aria-label="Çalışma biçimi">
+    <button type="button" role="tab" id="tab-line" aria-selected="true">Satır satır</button>
+    <button type="button" role="tab" id="tab-q" aria-selected="false">Sorular (41)</button>
+    <button type="button" role="tab" id="tab-exam" aria-selected="false">Sınav modu</button>
+  </div>
+
+  <section class="bench">
+    <div class="panel codebox">
+      <div class="code-head"><h2>findfast.cpp</h2><span>136–267. satırlar · bir satıra tıkla</span></div>
+      <div class="code" id="code" role="listbox" aria-label="Kod satırları"></div>
+    </div>
+
+    <div class="side">
+      <div class="panel explain" id="explain"></div>
+      <div class="panel stage" id="stagepanel">
+        <div class="stage-head">
+          <h3 id="scene-title">Animasyon</h3>
+          <div class="player">
+            <button type="button" id="p-first" aria-label="Başa sar">⏮</button>
+            <button type="button" id="p-prev" aria-label="Önceki adım">◀</button>
+            <span class="cnt" id="p-cnt">1/1</span>
+            <button type="button" id="p-next" aria-label="Sonraki adım">▶</button>
+            <button type="button" id="p-play" class="primary">Oynat</button>
+          </div>
+        </div>
+        <p class="cap" id="cap"></p>
+        <div class="view" id="view"></div>
+        <div class="legend">
+          <span><em style="border-color:var(--warn);background:var(--warn-soft)"></em>node (şu anki düğüm)</span>
+          <span><em style="border-color:var(--vio);background:var(--vio-soft)"></em>prev / next</span>
+          <span><em style="border-color:var(--ok);background:var(--ok-soft)"></em>bulundu</span>
+          <span><em style="border-color:var(--bad);background:var(--bad-soft)"></em>eşleşmedi / silindi</span>
+          <span><em style="border-color:var(--accent);background:var(--accent-soft)"></em>yeni</span>
+        </div>
+      </div>
+    </div>
+  </section>
+  <p class="fine">Kova numaraları gerçek hash ile hesaplanıyor (<code>h = h * 31 + harf kodu</code>, <code>% kova sayısı</code>); sayfadaki her sayı kodun vereceği sayının aynısı.</p>
+</div>
+
+<script>
+const CODE = /*CODE_LINES*/;
+const FIRST = 136;
+</script>
+<script>
+/*APP_JS*/
+</script>
