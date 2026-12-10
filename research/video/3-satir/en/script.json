@@ -1,0 +1,120 @@
+{
+ "voice": "onwK4e9ZLuTAKqWW03F9",
+ "language": "en",
+ "speed": 1.12,
+ "gap": 0.4,
+ "tail": 0.8,
+ "title": "FindFast: 3 confusing lines",
+ "soft": [
+  "and",
+  "or",
+  "the",
+  "a",
+  "to",
+  "of",
+  "in",
+  "is",
+  "it"
+ ],
+ "caption": [
+  [
+   "make index",
+   "make_index"
+  ],
+  [
+   "memory make",
+   "memory::make"
+  ],
+  [
+   "memory destroy",
+   "memory::destroy"
+  ],
+  [
+   "static cast",
+   "static_cast"
+  ],
+  [
+   "equals delete",
+   "= delete"
+  ],
+  [
+   "A and B",
+   "a and b"
+  ],
+  [
+   "When A",
+   "When a"
+  ],
+  [
+   "When B",
+   "When b"
+  ]
+ ],
+ "segments": [
+  {
+   "id": "s1_make",
+   "chapter": "make_index",
+   "text": "First, make index. memory make creates the object in tracked memory. The part starting with square brackets is a lambda: a nameless function that says how to delete the object. When the smart pointer dies, it runs this lambda instead of delete, because memory from memory make must go back through memory destroy. static cast turns the pointer into its real type.",
+   "visuals": [
+    {
+     "slide": "intro",
+     "cue": null
+    },
+    {
+     "slide": "a1",
+     "cue": "memory make creates"
+    },
+    {
+     "slide": "a2",
+     "cue": "The part starting"
+    },
+    {
+     "slide": "a3",
+     "cue": "When the smart pointer"
+    }
+   ]
+  },
+  {
+   "id": "s2_dtor",
+   "chapter": "Destructor",
+   "text": "memory destroy first calls the destructor, then frees the object itself. The destructor calls clear, so all nodes and the array are freed: no leak. override is just a check that the base class has a virtual destructor.",
+   "visuals": [
+    {
+     "slide": "b1",
+     "cue": null
+    },
+    {
+     "slide": "b2",
+     "cue": "so all nodes"
+    },
+    {
+     "slide": "b3",
+     "cue": "override is just"
+    }
+   ]
+  },
+  {
+   "id": "s3_copy",
+   "chapter": "Copying is disabled",
+   "text": "Finally, copying is disabled. A copy would make A and B share the same nodes. When A is destroyed, the nodes are deleted. When B is destroyed, they are deleted again, and the program may crash. equals delete forbids copying at compile time.",
+   "visuals": [
+    {
+     "slide": "c1",
+     "cue": null
+    },
+    {
+     "slide": "c2",
+     "cue": "When A is destroyed"
+    },
+    {
+     "slide": "c3",
+     "cue": "When B is destroyed"
+    },
+    {
+     "slide": "c4",
+     "cue": "equals delete"
+    }
+   ]
+  }
+ ]
+}

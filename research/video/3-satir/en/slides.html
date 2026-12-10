@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{--bg:#EEF1F6;--surface:#FFFFFF;--sunk:#E3E8F0;--ink:#152033;--muted:#566378;--line:#CBD3E0;--accent:#2450C8;--accent-soft:#DCE5FB;--ok:#157A52;--ok-soft:#D6F0E3;--bad:#B3261E;--bad-soft:#F9DEDC;--warn-soft:#FBEBC4}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter","Segoe UI",sans-serif;font-feature-settings:"calt" 0}
+.slide{width:1920px;height:1080px;padding:56px 120px 60px;display:none;flex-direction:column;gap:34px}
+.slide.on{display:flex}
+.slide.center{justify-content:center;gap:48px}
+h1{font-family:"Space Grotesk",sans-serif;font-size:100px;margin:0;line-height:1.05}
+h2{font-family:"Space Grotesk",sans-serif;font-size:66px;margin:0;line-height:1.1}
+.head{display:flex;align-items:baseline;gap:30px}
+.eyebrow{font-size:28px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700}
+code,.mono{font-family:"JetBrains Mono",monospace;font-variant-ligatures:none}
+.code{background:var(--surface);border:3px solid var(--line);border-radius:18px;padding:16px 0;font-family:"JetBrains Mono",monospace;font-size:33px;line-height:1.5}
+.code .l{display:flex;padding:0 28px;white-space:pre}
+.code .n{color:var(--muted);width:84px;flex:none}
+.code .l.dim{color:#8792A6}
+.code .lab{font-family:"Inter",sans-serif;font-size:26px;color:var(--muted);padding:6px 28px 2px;font-weight:600}
+mark{background:var(--warn-soft);color:var(--ink);border-radius:6px;box-shadow:0 0 0 3px #E5B000;padding:0 2px}
+.dia{flex:1;position:relative;display:flex;flex-direction:column;gap:30px}
+.row{display:flex;align-items:center;gap:24px}
+.box{background:var(--surface);border:3px solid var(--line);border-radius:16px;padding:20px 30px;font-size:38px;text-align:center;line-height:1.25}
+.box small{display:block;font-size:28px;color:var(--muted);margin-top:4px;font-weight:500}
+.box.us{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.box.ok{border-color:var(--ok);background:var(--ok-soft);color:var(--ok);font-weight:700}
+.box.ok small{color:var(--ok)}
+.box.bad{border-color:var(--bad);background:var(--bad-soft);color:var(--bad);font-weight:700}
+.box.bad small{color:var(--bad)}
+.box.gone{opacity:.4}
+.arrow{font-size:60px;color:var(--muted);line-height:1}
+.mem{border:3px dashed var(--accent);border-radius:20px;padding:52px 26px 22px;position:relative}
+.mem .tag{position:absolute;top:10px;left:22px;font-size:26px;color:var(--accent);font-weight:700;white-space:nowrap}
+.note{background:#FFF6D6;border:3px solid #E5B000;border-radius:14px;padding:16px 26px;font-size:36px;line-height:1.3}
+.arr{display:flex;flex-direction:column;gap:12px;background:var(--sunk);border:3px solid var(--line);border-radius:16px;padding:16px}
+.cell{display:flex;align-items:center;gap:14px;font-family:"JetBrains Mono",monospace;font-size:30px}
+.cell .i{width:58px;height:50px;border:3px solid var(--line);border-radius:8px;background:var(--surface);display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.nd{background:var(--surface);border:3px solid var(--line);border-radius:10px;padding:4px 14px}
+.arr.freed{border:3px dashed var(--bad);background:var(--bad-soft)}
+.arr.freed .i{border-color:var(--bad);color:var(--bad);text-decoration:line-through}
+.nd.gone{background:var(--bad-soft);border-color:var(--bad);color:var(--bad);text-decoration:line-through}
+.cap2{font-size:36px;color:var(--muted);line-height:1.35}
+.list{display:flex;flex-direction:column;gap:26px;font-size:48px}
+.list .it{display:flex;gap:30px;align-items:baseline}
+.list .k{font-family:"JetBrains Mono",monospace;font-size:32px;color:var(--muted);width:230px;flex:none}
+.abs{position:absolute}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function line(n, text, marks, dim) {
+  let h = '', rest = text;
+  for (const m of (marks || [])) {
+    const k = rest.indexOf(m);
+    if (k < 0) throw new Error('mark not found: ' + m);
+    h += esc(rest.slice(0, k)) + '<mark>' + esc(m) + '</mark>'; rest = rest.slice(k + m.length);
+  }
+  return `<div class="l${dim ? ' dim' : ''}"><span class="n">${n}</span><span>${h + esc(rest)}</span></div>`;
+}
+const code = (rows, marks, dimAll) => `<div class="code">${rows.map(([n, t]) => n === 'lab' ? `<div class="lab">${t}</div>` : line(n, t, (marks || {})[n], dimAll && !(marks || {})[n])).join('')}</div>`;
+const head = (eb, title) => `<div class="head"><span class="eyebrow">${eb}</span><h2>${title}</h2></div>`;
+const nodes = gone => { const g = gone ? ' gone' : ''; return `<div class="arr${gone ? ' freed' : ''}">
+  <div class="cell"><span class="i">0</span>→<span class="nd${g}">security</span></div>
+  <div class="cell"><span class="i">2</span>→<span class="nd${g}">data</span>→<span class="nd${g}">archive</span></div>
+  <div class="cell"><span class="i">6</span>→<span class="nd${g}">network</span></div></div>`; };
+const S = {};
+S.intro = `<section class="slide center" id="intro"><span class="eyebrow" lang="en">CMP2003 · FindFast · Takım-62</span><h1>3 confusing lines, 1 minute</h1>
+  <div class="list"><div class="it"><span class="k">262–263</span><span><code>make_index</code>: how the object is created and deleted</span></div>
+  <div class="it"><span class="k">257</span><span>destructor: <code>~StudentIndex() override</code></span></div>
+  <div class="it"><span class="k">199–200</span><span>copying: <code>= delete</code></span></div></div></section>`;
+const MAKE = [[260, 'IndexPtr make_index(string_view name) {'], [261, '    if (name != "student") throw invalid_argument("Unknown index");'],
+  [262, '    return IndexPtr(memory::make<StudentIndex>(), {[](Index* index) {'], [263, '        memory::destroy(static_cast<StudentIndex*>(index));'], [264, '    }});'], [265, '}']];
+const memRow = extra => `<div class="row"><div class="box">Search engine</div><span class="arrow">→</span>
+  <div style="display:flex;flex-direction:column;gap:20px;align-items:center"><div class="box us"><span class="mono">IndexPtr</span><small>smart pointer</small></div>${extra || ''}</div>
+  <span class="arrow">→</span><div class="mem"><span class="tag">tracked memory</span><div class="box us"><span class="mono">StudentIndex</span><small>our object</small></div></div></div>`;
+S.a1 = `<section class="slide" id="a1">${head('1/3 · lines 262–263', 'make_index')}${code(MAKE, { 262: ['memory::make<StudentIndex>()'] }, true)}<div class="dia">${memRow()}</div></section>`;
+S.a2 = `<section class="slide" id="a2">${head('1/3 · lines 262–263', 'make_index')}${code(MAKE, { 262: ['[](Index* index) {'], 263: ['memory::destroy(static_cast<StudentIndex*>(index));'], 264: ['}'] }, true)}
+  <div class="dia">${memRow('<div class="note"><b>lambda</b> = small function with no name<br>its job: <b>how to delete the object</b></div>')}</div></section>`;
+S.a3 = `<section class="slide" id="a3">${head('1/3 · lines 262–263', 'make_index')}${code(MAKE, { 263: ['memory::destroy', 'static_cast<StudentIndex*>'] }, true)}
+  <div class="dia"><div class="cap2">When the smart pointer (<span class="mono">IndexPtr</span>) is destroyed:</div>
+  <div class="row"><div class="box us">lambda runs</div><span class="arrow">→</span>
+   <div class="box us"><span class="mono">static_cast</span><small class="mono">Index* → StudentIndex*</small></div><span class="arrow">→</span><div class="box ok"><span class="mono">memory::destroy</span></div></div>
+  <div class="row"><div class="box bad">not <span class="mono">delete</span></div><span class="cap2">memory from <b class="mono">memory::make</b> goes back through <b class="mono">memory::destroy</b></span></div></div></section>`;
+const DT = [['lab', 'in the template (template.cpp, line 115)'], [115, '    virtual ~Index() = default;'], ['lab', 'ours (findfast.cpp)'], [257, '    ~StudentIndex() override { clear(); }']];
+const chain = gone => `<div class="row"><div class="box"><span class="mono">memory::destroy</span><small>first the destructor, then the object\'s memory</small></div><span class="arrow">→</span><div class="box us"><span class="mono">~StudentIndex()</span><small>destructor</small></div>
+  <span class="arrow">→</span><div class="box us"><span class="mono">clear()</span></div></div>
+  <div class="row" style="margin-left:60px"><span class="arrow">↳</span>${nodes(gone)}${gone ? '<div class="box ok">all nodes and the array freed<small>no memory leak</small></div>' : ''}</div>`;
+S.b1 = `<section class="slide" id="b1">${head('2/3 · line 257', 'Destructor')}${code(DT, { 257: ['clear();'] }, true)}<div class="dia">${chain(false)}</div></section>`;
+S.b2 = `<section class="slide" id="b2">${head('2/3 · line 257', 'Destructor')}${code(DT, { 257: ['clear();'] }, true)}<div class="dia">${chain(true)}</div></section>`;
+S.b3 = `<section class="slide" id="b3">${head('2/3 · line 257', 'Destructor')}${code(DT, { 115: ['virtual'], 257: ['override'] }, true)}
+  <div class="dia"><div class="row"><div class="box us"><span class="mono">override</span> = just a check</div></div>
+  <div class="row"><div class="box" style="max-width:900px">the compiler asks: does the base class (<span class="mono">Index</span>) have a virtual destructor?</div><span class="arrow">→</span><div class="box ok">yes: <span class="mono">virtual ~Index()</span></div></div></div></section>`;
+const CP = [[199, '    StudentIndex(const StudentIndex&) = delete;'], [200, '    StudentIndex& operator=(const StudentIndex&) = delete;']];
+const copyDia = st => {
+  const red = st >= 1, aBox = st >= 1 ? 'gone' : '', bBox = st >= 2 ? 'bad' : '';
+  const msg = [
+    `<div class="note">If copying were allowed (<span class="mono">StudentIndex b = a;</span>): every field is copied; <span class="mono">buckets_</span> points to the same array, the nodes are not copied.</div><div class="cap2">Both point to the <b>same</b> nodes.</div>`,
+    `<div class="box bad" style="text-align:left">a destroyed → nodes and array deleted<small>b still points to freed memory</small></div>`,
+    `<div class="box bad" style="text-align:left">b destroyed → the same nodes are deleted again<small>double free → the program may crash</small></div>`][st];
+  const col = red ? '#B3261E' : '#566378';
+  return `<div class="dia" style="display:block;height:500px;flex:none">
+  <div class="abs" style="left:0;top:20px;width:280px"><div class="box ${aBox}"><span class="mono">a</span><small>${st >= 1 ? 'destroyed' : 'buckets_ = ●'}</small></div></div>
+  <div class="abs" style="left:0;top:250px;width:280px"><div class="box ${bBox}"><span class="mono">b</span><small>${st >= 2 ? 'destroyed' : 'buckets_ = ●'}</small></div></div>
+  <svg class="abs" style="left:0;top:0" width="1680" height="500" viewBox="0 0 1680 500">
+   <defs><marker id="m${st}g" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#566378" transform="scale(2.2) translate(-4.5,-2.7)"/></marker></defs>
+   ${st >= 1 ? '' : `<path d="M285,85 C420,85 420,170 548,170" stroke="#566378" stroke-width="5" fill="none"/><polygon points="548,170 528,160 528,180" fill="#566378"/>`}
+   <path d="M285,315 C420,315 420,250 548,250" stroke="${col}" stroke-width="5" fill="none" ${red ? 'stroke-dasharray="14 10"' : ''}/><polygon points="548,250 528,240 528,260" fill="${col}"/>
+  </svg>
+  <div class="abs" style="left:556px;top:70px">${nodes(st >= 1)}</div>
+  <div class="abs" style="left:1100px;top:20px;width:580px;display:flex;flex-direction:column;gap:20px">${msg}</div></div>`;
+};
+S.c1 = `<section class="slide" id="c1">${head('3/3 · lines 199–200', 'Copying is disabled')}${code(CP, {}, false)}${copyDia(0)}</section>`;
+S.c2 = `<section class="slide" id="c2">${head('3/3 · lines 199–200', 'Copying is disabled')}${code(CP, {}, false)}${copyDia(1)}</section>`;
+S.c3 = `<section class="slide" id="c3">${head('3/3 · lines 199–200', 'Copying is disabled')}${code(CP, {}, false)}${copyDia(2)}</section>`;
+S.c4 = `<section class="slide" id="c4">${head('3/3 · lines 199–200', 'Copying is disabled')}${code(CP, { 199: ['= delete'], 200: ['= delete'] }, false)}
+  <div class="dia"><div class="row"><div class="box"><span class="mono">StudentIndex b = a;</span></div><span class="arrow">→</span><div class="box ok">compile error</div><span class="arrow">→</span><div class="box ok">the danger never happens</div></div>
+  <div class="cap2"><b class="mono">= delete</b>: the compiler forbids copying and assignment.</div></div></section>`;
+document.getElementById('root').innerHTML = Object.values(S).join('\n');
+window.show = id => { document.querySelectorAll('.slide').forEach(s => s.classList.toggle('on', s.id === id)); };
+</script>
+</body>
+</html>
