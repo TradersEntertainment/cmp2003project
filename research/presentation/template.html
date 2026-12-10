@@ -1,0 +1,254 @@
+<title>FindFast Sunum</title>
+<meta name="claude:search" content="A Turkish presentation console for a C++ hash table assignment. The real source code sits on the left with the running line highlighted, a live animation of the bucket array and its linked lists sits on the right, and a bar underneath holds the sentence to say. Arrow keys or a presentation clicker step through it; clicking any code line opens that line's explanation. Like a slide deck combined with a code walkthrough.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* VOICE everyday study tool, shown on a projector in an oral exam
+   IDEA a presenter's console: the real source file beside the working machine, the sentence to say underneath
+   PICTURE the live hash table animation, large, stepped by the presenter
+   COLOUR the study page's tokens: cool paper ground, ink, one ultramarine accent, warm yellow for the line being asked
+   TYPE Space Grotesk headings + Inter text + JetBrains Mono code
+   LAYOUT laptop: top bar, code left | animation right, say bar across the bottom; phone: bar, animation, code, say stacked */
+/*BASE_CSS*/
+
+/* ---------- presentation layout ---------- */
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;overflow:hidden;font-size:15px}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap;padding-block:8px;background:var(--surface);border-bottom:1px solid var(--line);padding-top:max(8px,env(safe-area-inset-top,0px))}
+.brand{font-family:var(--f-display);font-weight:700;font-size:17px;white-space:nowrap}
+.chap{color:var(--muted);font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 120px}
+.top .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.top button{padding:6px 11px;font-size:14px}
+.top button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+.count{font-family:var(--f-mono);font-size:14px;min-width:64px;text-align:center;white-space:nowrap}
+.prog{display:flex;gap:3px;padding-block:6px;background:var(--surface);border-bottom:1px solid var(--line)}
+.prog button{flex:var(--n) 1 0;height:9px;padding:0;border-radius:3px;border:0;background:var(--sunk);position:relative}
+.prog button.done{background:color-mix(in srgb,var(--accent) 45%,var(--sunk))}
+.prog button.cur{background:var(--accent)}
+.prog button:hover{outline:2px solid var(--accent);outline-offset:1px}
+.main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:12px;padding-block:12px}
+.main>*{min-height:0;min-width:0}
+.codebox{position:static;max-height:none;height:100%}
+.code{flex:1 1 auto;min-height:0;font-size:var(--cfs,14px)}
+.left{display:flex;flex-direction:column;gap:12px;height:100%}
+.left .codebox{flex:1 1 0;height:auto;min-height:140px}
+.cl .no{flex-basis:3.4em}
+.cl{white-space:normal;min-width:0}
+.cl .tx{white-space:pre-wrap;overflow-wrap:anywhere;flex:1 1 auto;min-width:0}
+.code-head h2{font-size:16px}
+.muted{color:var(--muted)}
+.right{display:flex;flex-direction:column;gap:12px;height:100%}
+.stage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px;padding:12px 16px}
+.stage-head{flex:0 0 auto}
+.stage .cap{font-size:clamp(15px,1.15vw,19px);flex:0 0 auto}
+#view{flex:1 1 auto;min-height:0;overflow:hidden;position:relative}
+#viewin{display:flex;flex-direction:column;gap:10px;transform-origin:0 0}
+@media (min-width:900px){#viewin.two{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);column-gap:16px;row-gap:10px;align-items:start}#viewin.two>.vars,#viewin.two>.hashbox,#viewin.two>.diag,#viewin.two>.hidden-answer{grid-column:1/-1}}
+.stage .legend{flex:0 0 auto}
+.lplayer{display:none;gap:6px;align-items:center}
+body.line-mode .lplayer{display:flex}
+#linecard{display:none;flex:0 0 auto;max-height:64%;overflow:auto}
+#linecard .secbox{margin-top:2px}
+body.line-mode #linecard{display:flex}
+#linecard .ttl{justify-content:space-between}
+#linecard h3,.explain h3{text-transform:none;letter-spacing:0;font-size:13px;font-weight:700}
+.say{flex:0 0 auto;display:flex;gap:14px;align-items:flex-start;padding-block:12px;padding-bottom:max(12px,env(safe-area-inset-bottom,0px));background:var(--surface);border-top:3px solid var(--accent)}
+.say .lab{flex:0 0 auto;font-weight:700;color:var(--accent);font-size:15px;padding-top:4px;white-space:nowrap}
+.say p{font-size:clamp(17px,1.45vw,24px);line-height:1.45;max-width:110ch}
+.say p b{font-weight:700}
+.say .hint{display:block;font-size:14px;color:var(--muted);margin-top:4px}
+body.notes-off .say{display:none}
+body.line-mode .say{border-top-color:var(--warn)}
+body.line-mode .say .lab{color:var(--warn)}
+
+/* slide steps */
+.deckbox{display:none;position:relative;min-height:0;grid-column:1/-1}
+.main.slide-mode .deckbox{display:block}
+.main.slide-mode .left,.main.slide-mode .right{display:none}
+.deck{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+.sl{display:none;position:absolute;inset:0;padding:80px 140px;flex-direction:column;gap:40px;justify-content:center;background:var(--bg);color:var(--ink)}
+.sl.on{display:flex}
+.sl h1{font-family:var(--f-display);font-size:104px;line-height:1.04;letter-spacing:-.02em}
+.sl h2{font-family:var(--f-display);font-size:68px;line-height:1.08;letter-spacing:-.01em}
+.sl .kick{font-size:32px;font-weight:600;color:var(--accent)}
+.sl .sub{font-size:40px;color:var(--muted)}
+.sl code{font-family:var(--f-mono);font-size:.95em}
+.sl .flow{display:flex;align-items:center;gap:30px}
+.sl .fbox{background:var(--surface);border:3px solid var(--line);border-radius:18px;padding:30px 36px;font-size:36px;min-width:320px;text-align:center}
+.sl .fbox.us{border-color:var(--accent);background:var(--accent-soft);font-weight:700}
+.sl .fbox small{display:block;font-weight:500;font-size:28px;color:var(--muted)}
+.sl .farr{font-size:60px;color:var(--muted)}
+.sl .fns{display:flex;gap:18px;flex-wrap:wrap}
+.sl .fn{font-family:var(--f-mono);font-size:36px;background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:12px 24px}
+.sl .cab{display:grid;grid-template-columns:repeat(8,1fr);gap:16px;background:var(--sunk);border:3px solid var(--line);border-radius:22px;padding:22px}
+.sl .dr{background:var(--surface);border:3px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:200px}
+.sl .dr span{font-family:var(--f-mono);font-size:28px;color:var(--muted)}
+.sl .dr.hot{border-color:var(--accent)}
+.sl .sh{font-family:var(--f-mono);font-size:26px;background:var(--bg);border:2px solid var(--line);border-radius:8px;padding:6px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl .sh.new{background:var(--accent-soft);border-color:var(--accent);font-weight:700}
+.sl .key{display:flex;gap:48px;font-size:38px;flex-wrap:wrap}
+.sl .key b{color:var(--accent)}
+.sl table{border-collapse:collapse;font-size:40px;width:100%}
+.sl th,.sl td{text-align:left;padding:18px 24px;border-bottom:3px solid var(--line)}
+.sl th{font-size:30px;color:var(--muted);font-weight:600}
+.sl td small{font-size:30px;color:var(--muted)}
+.sl .note{font-size:32px;color:var(--muted)}
+.sl .big{font-size:38px;background:var(--surface);border-left:10px solid var(--accent);border-radius:14px;padding:26px 36px}
+.sl ol{margin:0;padding-left:60px;font-size:42px;line-height:1.35;display:flex;flex-direction:column;gap:24px}
+
+/* chapter menu */
+.menu{position:fixed;z-index:20;top:58px;right:max(16px,env(safe-area-inset-right,0px));width:min(460px,calc(100vw - 32px));max-height:calc(100% - 76px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px color-mix(in srgb,var(--ink) 18%,transparent);padding:10px}
+.menu h2{font-size:15px;padding:4px 6px 8px}
+.menu .mch{display:block;width:100%;text-align:left;border:0;border-radius:6px;padding:8px 10px;font-size:15px;background:none}
+.menu .mch:hover,.menu .mch.cur{background:var(--accent-soft)}
+.menu .mch span{color:var(--muted);font-weight:500;font-size:13px;margin-left:6px}
+.menu .keys{font-size:13px;color:var(--muted);border-top:1px solid var(--line);margin-top:8px;padding:8px 6px 2px;line-height:1.7}
+.menu .mg{font-size:13px;font-weight:700;color:var(--muted);padding:10px 6px 2px}
+.menu .mq{display:block;width:100%;text-align:left;border:0;border-radius:6px;padding:6px 10px;font-size:14px;font-weight:500;background:none;line-height:1.35}
+.menu .mq:hover{background:var(--accent-soft)}
+.menu h2 .muted{font-weight:500;font-size:13px}
+.menu kbd{font-family:var(--f-mono);font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--bg)}
+body.blank::after{content:"";position:fixed;inset:0;background:#000;z-index:100}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;z-index:30}
+
+/* narrow or short screens: let the page scroll */
+@media (max-width:899px),(max-height:540px){
+  body{overflow:auto;display:block;height:auto}
+  .main{display:flex;flex-direction:column}
+  .right{order:-1;height:auto}
+  .left{display:contents}
+  #linecard{order:-2}
+  .codebox,.left .codebox{height:auto;max-height:55vh;flex:none}
+  .stage{flex:none}
+  #view{overflow:visible}
+  #linecard{max-height:none}
+  .deckbox{aspect-ratio:16/9;width:100%}
+  .top{position:sticky;top:0;z-index:10}
+}
+@media (max-width:600px){
+  .top .opt{display:none}
+  .chap{flex-basis:100%;order:5}
+}
+</style>
+
+<header class="top gut">
+  <span class="brand" lang="en">FindFast</span>
+  <span class="chap" id="chap"></span>
+  <div class="grp">
+    <button type="button" id="b-prev" aria-label="Önceki adım">◀</button>
+    <span class="count" id="count" aria-live="polite"></span>
+    <button type="button" id="b-next" class="primary" aria-label="Sonraki adım">▶</button>
+  </div>
+  <div class="grp">
+    <button type="button" id="b-menu" aria-expanded="false">Bölümler</button>
+    <button type="button" id="b-code" title="Kodu aç, bir satır seç (C)">Kod</button>
+    <button type="button" id="b-short" aria-pressed="true" title="Kısa sunum: ayrıntı adımlarını atla (K)">Kısa</button>
+    <button type="button" id="b-notes" aria-pressed="true" title="Söylenecek cümleyi göster (N)">Not</button>
+    <button type="button" id="b-small" class="opt" aria-label="Kod yazısını küçült">A−</button>
+    <button type="button" id="b-big" class="opt" aria-label="Kod yazısını büyüt">A+</button>
+    <button type="button" id="b-full" class="opt" title="Tam ekran (F)">Tam ekran</button>
+  </div>
+</header>
+<nav class="prog gut" id="prog" aria-label="Bölümler"></nav>
+
+<main class="main gut" id="main">
+  <div class="deckbox" id="deckbox">
+    <div class="deck" id="deck">
+      <section class="sl" id="sl-title">
+        <span class="kick">CMP2003 · <span lang="en">FindFast</span> · Takım-62</span>
+        <h1>Kodumuz nasıl çalışıyor?</h1>
+        <p class="sub"><code>StudentIndex</code>: zincirli hash tablosu, adım adım</p>
+      </section>
+      <section class="sl" id="sl-task">
+        <span class="kick">Görev</span>
+        <h2>Kelime → liste numarası sözlüğü</h2>
+        <div class="flow">
+          <div class="fbox">Metin belgeleri</div><span class="farr">→</span>
+          <div class="fbox">Arama motoru<small>şablonda hazır</small></div><span class="farr">⇄</span>
+          <div class="fbox us">StudentIndex<small>bizim yazdığımız: kelime → numara</small></div>
+        </div>
+        <div class="fns"><span class="fn">put</span><span class="fn">find</span><span class="fn">erase</span><span class="fn">size</span><span class="fn">clear</span></div>
+        <p class="note">Motor her kelime için bizim sözlüğe soruyor: “network'ün numarası ne?” → <code>17</code>.</p>
+      </section>
+      <section class="sl" id="sl-cabinet">
+        <span class="kick">Benzetme</span>
+        <h2>Çekmeceli bir dolap</h2>
+        <div class="cab">
+          <div class="dr"><span>0</span><b class="sh">security</b></div>
+          <div class="dr"><span>1</span><b class="sh">catalog</b></div>
+          <div class="dr hot"><span>2</span><b class="sh new">data · 9</b><b class="sh">archive</b></div>
+          <div class="dr"><span>3</span></div>
+          <div class="dr"><span>4</span><b class="sh">report</b></div>
+          <div class="dr"><span>5</span></div>
+          <div class="dr"><span>6</span><b class="sh">network</b></div>
+          <div class="dr"><span>7</span></div>
+        </div>
+        <div class="key"><span><b>çekmece</b> = kova</span><span><b>kâğıt destesi</b> = bağlı liste</span><span><b>formül</b> = hash</span></div>
+      </section>
+      <section class="sl" id="sl-complexity">
+        <span class="kick">Karmaşıklık</span>
+        <h2>n = kelime sayısı, L = kelime uzunluğu</h2>
+        <table>
+          <tr><th>İşlem</th><th>Ortalama</th><th>En kötü durum</th></tr>
+          <tr><td><code>put</code> / <code>find</code> / <code>erase</code></td><td>O(L) <small>(put amortize)</small></td><td>O(n·L)</td></tr>
+          <tr><td><code>size</code></td><td>O(1)</td><td>O(1)</td></tr>
+          <tr><td><code>clear</code> / yıkıcı</td><td>O(n + b)</td><td>O(n + b)</td></tr>
+        </table>
+        <p class="big">n log n değil: ağaç olsaydı her işlem O(log n), n işlem O(n log n) olurdu. Biz kovayı karşılaştırarak aramıyoruz, doğrudan hesaplıyoruz.</p>
+        <p class="note">b = kova sayısı. En kötü durum: bütün kelimeler aynı kovaya düşerse. Bellek: kelime başına 32 + L bayt, kova başına 8 bayt.</p>
+      </section>
+      <section class="sl" id="sl-summary">
+        <span class="kick">Özet</span>
+        <h2>Üç cümlede</h2>
+        <ol>
+          <li>Kelimeyi <code>h = h·31 + karakter kodu</code> ile sayıya çeviriyoruz; kova = sayı % kova sayısı.</li>
+          <li>Aynı kovadaki kelimeler bağlı listede; işlemler sadece o kısa listeye bakıyor.</li>
+          <li>Yeni kelime geldiğinde kelime sayısı kova sayısına ulaşmışsa dizi iki katına çıkıyor; listeler hep kısa kalıyor.</li>
+        </ol>
+        <p class="big">Sorular?</p>
+      </section>
+    </div>
+  </div>
+
+  <div class="left">
+    <section class="panel codebox" aria-label="Kod">
+      <div class="code-head"><h2>findfast.cpp</h2><span>136–267. satırlar · bir satıra tıkla: açıklaması açılır</span></div>
+      <div class="code" id="code" role="listbox" aria-label="Kod satırları"></div>
+    </section>
+    <section class="panel explain" id="linecard" aria-label="Satır açıklaması"></section>
+  </div>
+
+  <div class="right">
+    <section class="panel stage" aria-label="Animasyon">
+      <div class="stage-head">
+        <h3 id="scene-title">Animasyon</h3>
+        <div class="lplayer">
+          <button type="button" id="l-prev" aria-label="Animasyonda geri">◀</button>
+          <span class="cnt" id="l-cnt"></span>
+          <button type="button" id="l-next" aria-label="Animasyonda ileri">▶</button>
+        </div>
+      </div>
+      <p class="cap" id="cap"></p>
+      <div id="view"><div id="viewin"></div></div>
+      <div class="legend">
+        <span><em style="border-color:var(--warn);background:var(--warn-soft)"></em>node (şu anki düğüm)</span>
+        <span><em style="border-color:var(--vio);background:var(--vio-soft)"></em>prev / next</span>
+        <span><em style="border-color:var(--ok);background:var(--ok-soft)"></em>bulundu</span>
+        <span><em style="border-color:var(--bad);background:var(--bad-soft)"></em>eşleşmedi / silindi</span>
+        <span><em style="border-color:var(--accent);background:var(--accent-soft)"></em>yeni</span>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="say gut" id="say" aria-live="polite"><span class="lab" id="say-lab">Söyle</span><p id="say-text"></p></footer>
+<div class="menu" id="menu" hidden></div>
+
+<script>
+const CODE = /*CODE_LINES*/;
+const FIRST = 136;
+</script>
+<script>
+/*APP_JS*/
+</script>

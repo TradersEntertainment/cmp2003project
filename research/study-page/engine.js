@@ -217,7 +217,7 @@ function eraseScene(target) {
         if (!prev) { s.hot = { b, pos: 0 }; step([228], `<code>prev == nullptr</code>: ilk düğüm. <code>buckets_[${b}] = node->next</code> → kova artık ${chain[1] ? q(chain[1].w) : "<code>nullptr</code>"}'ı gösteriyor.`, { vars: { prev: "nullptr", node: q(n.w) } }); }
         else { s.hot = { b, pos: j }; step([229], `<code>prev->next = node->next</code>: ${q(prev.w)} artık ${chain[j + 1] ? q(chain[j + 1].w) : "<code>nullptr</code>"}'ı gösteriyor, ${q(n.w)} atlandı.`, { vars: { prev: q(prev.w), node: q(n.w) } }); }
         chain.splice(j, 1);
-        step([230], `<code>memory::destroy(node)</code>: ${q(n.w)}'nın düğümü ve harf kopyası geri verildi (~Node → ~Record → ~Key).`);
+        step([230], `<code>memory::destroy(node)</code>: ${q(n.w)} düğümü ve harf kopyası geri verildi (~Node → ~Record → ~Key).`);
         s.count--; step([231, 232], `<code>--count_</code> → ${s.count}, <code>return true</code>.`);
         return;
       }
@@ -230,7 +230,7 @@ function eraseScene(target) {
   };
 }
 def("erase_head", "erase(\"data\"): listenin ilk düğümü", () => ({ arr: table(BASE6, 8), count: 6 }), eraseScene("data"));
-def("erase_middle", "erase(\"archive\"): listenin ortasından", () => ({ arr: table(BASE6, 8), count: 6 }), eraseScene("archive"));
+def("erase_middle", "erase(\"archive\"): listenin ilk düğümü değil", () => ({ arr: table(BASE6, 8), count: 6 }), eraseScene("archive"));
 def("erase_missing", "erase(\"catalogs\"): olmayan kelime", () => ({ arr: table(BASE6, 8), count: 6 }), eraseScene("catalogs"));
 
 def("destroy", "memory::destroy(node): ne geri veriliyor?", () => ({ diag: "d0" }), (s, step) => {
@@ -253,7 +253,7 @@ def("clear", "clear(): her şeyi sil, alanları sıfırla", () => ({ arr: table(
         ch.shift(); if (nx) { tag(s, nx.w, "node"); s.hl[nx.w] = "cur"; }
         step([248], `<code>node = next</code> → ${nx ? q(nx.w) : "<code>nullptr</code>"}.`, { vars: { node: nx ? q(nx.w) : "nullptr" } });
       } else {
-        s.hl[n.w] = "gone"; step([243, 244, 245, 246, 247, 248], `i = ${i}: ${q(n.w)} aynı şekilde silindi.`, { vars: { i: String(i) } }); ch.shift();
+        s.hl[n.w] = "gone"; step([243, 244, 245, 246, 247, 248], `i = ${i}: listede tek düğüm var, ${q(n.w)}. Önce <code>next</code> okunuyor (<code>nullptr</code>), sonra düğüm siliniyor.`, { vars: { i: String(i) } }); ch.shift();
       }
     }
   }
@@ -280,7 +280,7 @@ def("copy", "Kopyalama neden yasak?", () => ({ diag: "c0" }), (s, step) => {
 });
 
 def("dtor", "Yıkıcı", () => ({ arr: table(BASE6, 8), count: 6 }), (s, step) => {
-  step([257], "<code>~StudentIndex() { clear(); }</code>: nesne yok edilirken <code>clear()</code> çağrılır; kullanıcı <code>clear</code> çağırmasa bile bütün bellek geri verilir (T15). <code>override</code>: Index'in sanal yıkıcısını geçersiz kılıyor; onun yerine geçmez, bizim yıkıcımızdan sonra <code>Index</code>'in yıkıcısı da çalışır.");
+  step([257], "<code>~StudentIndex() override { clear(); }</code>: nesne yok edilirken <code>clear()</code> çağrılır; kullanıcı <code>clear</code> çağırmasa bile bütün bellek geri verilir (T15). <code>override</code>: <code>Index</code>'in yıkıcısı sanal (virtual); bu yüzden nesne <code>Index*</code> üzerinden silinse de önce bizim yıkıcımız, sonra <code>Index</code>'in yıkıcısı çalışır.");
   s.arr = null; s.bc = 0; s.count = 0;
   step([257], "Sonuç: bütün düğümler, harf kopyaları ve dizi geri verildi.");
 });

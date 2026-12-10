@@ -230,7 +230,7 @@ function eraseScene(target) {
   };
 }
 def("erase_head", "erase(\"data\"): the first node of the list", () => ({ arr: table(BASE6, 8), count: 6 }), eraseScene("data"));
-def("erase_middle", "erase(\"archive\"): from the middle of the list", () => ({ arr: table(BASE6, 8), count: 6 }), eraseScene("archive"));
+def("erase_middle", "erase(\"archive\"): not the first node", () => ({ arr: table(BASE6, 8), count: 6 }), eraseScene("archive"));
 def("erase_missing", "erase(\"catalogs\"): a word that is not there", () => ({ arr: table(BASE6, 8), count: 6 }), eraseScene("catalogs"));
 
 def("destroy", "memory::destroy(node): what is given back?", () => ({ diag: "d0" }), (s, step) => {
@@ -253,7 +253,7 @@ def("clear", "clear(): delete everything, reset the fields", () => ({ arr: table
         ch.shift(); if (nx) { tag(s, nx.w, "node"); s.hl[nx.w] = "cur"; }
         step([248], `<code>node = next</code> → ${nx ? q(nx.w) : "<code>nullptr</code>"}.`, { vars: { node: nx ? q(nx.w) : "nullptr" } });
       } else {
-        s.hl[n.w] = "gone"; step([243, 244, 245, 246, 247, 248], `i = ${i}: ${q(n.w)} is deleted the same way.`, { vars: { i: String(i) } }); ch.shift();
+        s.hl[n.w] = "gone"; step([243, 244, 245, 246, 247, 248], `i = ${i}: the list has one node, ${q(n.w)}. First <code>next</code> is read (<code>nullptr</code>), then the node is deleted.`, { vars: { i: String(i) } }); ch.shift();
       }
     }
   }
@@ -280,7 +280,7 @@ def("copy", "Why is copying forbidden?", () => ({ diag: "c0" }), (s, step) => {
 });
 
 def("dtor", "Destructor", () => ({ arr: table(BASE6, 8), count: 6 }), (s, step) => {
-  step([257], "<code>~StudentIndex() { clear(); }</code>: when the object is destroyed, <code>clear()</code> is called, so all memory is given back even if the user never calls <code>clear</code> (T15). <code>override</code>: it overrides Index's virtual destructor. It does not replace it, though: after our destructor, the destructor of <code>Index</code> also runs.");
+  step([257], "<code>~StudentIndex() override { clear(); }</code>: when the object is destroyed, <code>clear()</code> is called, so all memory is given back even if the user never calls <code>clear</code> (T15). <code>override</code>: the destructor of <code>Index</code> is virtual, so even when the object is deleted through an <code>Index*</code>, our destructor runs first and then the one of <code>Index</code>.");
   s.arr = null; s.bc = 0; s.count = 0;
   step([257], "Result: all nodes, the letter copies and the array have been given back.");
 });

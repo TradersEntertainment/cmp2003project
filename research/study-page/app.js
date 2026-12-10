@@ -78,9 +78,11 @@ function rows(arr, f, which) {
 function renderFrame(f) {
   let h = "";
   if (!f.diag || f.arr) {
-    const obj = `<span class="var obj">buckets_ = <b>${f.arr ? "dizi (" + f.arr.length + ")" : "nullptr"}</b></span><span class="var obj">bucket_count_ = <b>${f.arr ? f.arr.length : 0}</b></span><span class="var obj">count_ = <b>${f.count}</b></span>`;
+    const own = f.vars || {};
+    const obj = f.hash ? "" : [["buckets_", f.arr ? "dizi (" + f.arr.length + ")" : "nullptr"], ["bucket_count_", f.arr ? f.arr.length : 0], ["count_", f.count]]
+      .filter(([k]) => !(k in own)).map(([k, v]) => `<span class="var obj">${k} = <b>${v}</b></span>`).join("");
     const vars = Object.entries(f.vars || {}).map(([k, v]) => `<span class="var">${esc(k)} = <b>${esc(v)}</b></span>`).join("");
-    h += `<div class="vars">${obj}${vars}</div>`;
+    if (obj || vars) h += `<div class="vars">${obj}${vars}</div>`;
   }
   if (f.hash) {
     const w = f.hash.w; let acc = 0n, lt = "";
