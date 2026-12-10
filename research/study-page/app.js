@@ -95,7 +95,7 @@ function renderFrame(f) {
   const dense = n => (n > 8 ? " dense" : "");
   if (f.arr) h += `<div><div class="arrlab">buckets_ (${f.arr.length})</div><div class="rows${dense(f.arr.length)}">${rows(f.arr, f, "old")}</div></div>`;
   if (f.narr) h += `<div><div class="arrlab">new_buckets (${f.narr.length})</div><div class="rows${dense(f.narr.length)}">${rows(f.narr, f, "new")}</div></div>`;
-  else if (!f.diag && !f.hash) h += `<div class="hidden-answer">Kova dizisi yok (buckets_ = nullptr).</div>`;
+  else if (!f.arr && !f.diag && !f.hash) h += `<div class="hidden-answer">Kova dizisi yok (buckets_ = nullptr).</div>`;
   return h;
 }
 
