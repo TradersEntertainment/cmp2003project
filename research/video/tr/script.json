@@ -1,0 +1,410 @@
+{
+ "voice": "Q2IX97JeHBY3vNGzgM5s",
+ "language": "tr",
+ "speed": 0.95,
+ "title": "FindFast: fonksiyon fonksiyon",
+ "soft": [
+  "ve",
+  "ile",
+  "bir"
+ ],
+ "caption": [
+  [
+   "Faynd Fast",
+   "FindFast"
+  ],
+  [
+   "üç milyon yetmiş altı bin on",
+   "3.076.010"
+  ],
+  [
+   "otuz bir",
+   "31"
+  ],
+  [
+   "on yedi",
+   "17"
+  ],
+  [
+   "faynd nod",
+   "find_node"
+  ],
+  [
+   "faynd",
+   "find"
+  ],
+  [
+   "grou",
+   "grow"
+  ],
+  [
+   "ireys",
+   "erase"
+  ],
+  [
+   "klir",
+   "clear"
+  ],
+  [
+   "haş",
+   "hash"
+  ],
+  [
+   "sayz",
+   "size"
+  ],
+  [
+   "tru",
+   "true"
+  ],
+  [
+   "fols",
+   "false"
+  ],
+  [
+   "rizalt",
+   "result"
+  ],
+  [
+   "nekst",
+   "next"
+  ],
+  [
+   "netvörk",
+   "network"
+  ],
+  [
+   "boş işaretçi",
+   "nullptr"
+  ],
+  [
+   "ab ile ba",
+   "\"ab\" ile \"ba\""
+  ]
+ ],
+ "segments": [
+  {
+   "id": "s01_giris",
+   "chapter": "Giriş",
+   "text": "Merhaba. Bu videoda Faynd Fast kodumuzu fonksiyon fonksiyon, en basit hâliyle anlatacağım. Her fonksiyon için üç şey söyleyeceğim: ne yapar, nasıl yapar ve neden böyle yapar. Önce kodumuzdaki fonksiyonlara bir bakalım: üç tanesi yardımcı, diğerlerini arama motoru kullanıyor.",
+   "visuals": [
+    {
+     "slide": "title",
+     "cue": null
+    },
+    {
+     "slide": "map",
+     "cue": "Önce kodumuzdaki"
+    }
+   ]
+  },
+  {
+   "id": "s02_fikir",
+   "chapter": "Ana fikir",
+   "text": "İşe ana fikirle başlayalım. Kodumuz bir sözlük: her kelimeyi, ona verilen bir numarayla birlikte saklıyor; örneğin netvörk kelimesinin numarası on yedi. Kelimeleri çekmeceli bir dolapta tutuyoruz. Her çekmece bir kova. Kelimenin hangi çekmeceye gideceğini bir formül söylüyor: haş. Aynı çekmecedeki kelimeler, kâğıtlar gibi, bir bağlı listede art arda duruyor. Kodda bu dolap bir dizi: her kova, bir listenin ilk düğümünü gösteriyor. Ararken bütün dolabı değil, sadece kelimenin kovasını açıyoruz; hızın sırrı bu.",
+   "visuals": [
+    {
+     "slide": "cabinet",
+     "cue": null
+    },
+    {
+     "line": 140,
+     "scene": "overview",
+     "frame": 0,
+     "cue": "Kodda bu dolap"
+    }
+   ]
+  },
+  {
+   "id": "s03_dugum",
+   "chapter": "Düğüm ve alanlar",
+   "text": "Her kelime bir düğümde duruyor. Düğümde kelime ve numarası var. Bir de nekst adında bir işaretçi var: aynı listedeki bir sonraki düğümün adresi. Son düğümde nekst, boş işaretçi. Sınıfın üç alanı var: kova dizisi, kova sayısı ve kelime sayısı.",
+   "visuals": [
+    {
+     "line": 145,
+     "scene": "node",
+     "frame": 1,
+     "cue": null
+    },
+    {
+     "line": 146,
+     "scene": "node",
+     "frame": 2,
+     "cue": "Bir de nekst"
+    },
+    {
+     "line": 152,
+     "scene": "fields",
+     "frame": 1,
+     "cue": "Sınıfın üç alanı"
+    }
+   ]
+  },
+  {
+   "id": "s04_hash",
+   "chapter": "hash",
+   "text": "İlk fonksiyon haş. Ne yapar? Kelimeyi bir sayıya çevirir. Nasıl? Sıfırdan başlar; her harfte sayıyı otuz bir ile çarpar ve harfin kodunu ekler. Mesela data kelimesi üç milyon yetmiş altı bin on oluyor. Kelimenin kovası, bu sayının kova sayısına bölümünden kalan: sekiz kovada data iki numaralı kovaya gidiyor. Neden otuz bir ile çarpıyoruz? Harflerin sırası önemli olsun diye: ab ile ba farklı sayılar veriyor. Sadece toplasaydık ikisi aynı çıkardı.",
+   "visuals": [
+    {
+     "line": 159,
+     "scene": "hash",
+     "frame": 2,
+     "cue": null
+    },
+    {
+     "line": 159,
+     "scene": "hash",
+     "frame": 5,
+     "cue": "Mesela data"
+    },
+    {
+     "line": 160,
+     "scene": "hash",
+     "frame": 6,
+     "cue": "Kelimenin kovası"
+    },
+    {
+     "line": 159,
+     "scene": "hash",
+     "frame": 7,
+     "cue": "Neden otuz bir"
+    }
+   ]
+  },
+  {
+   "id": "s05_findnode",
+   "chapter": "find_node",
+   "text": "Sıradaki fonksiyon faynd nod. Ne yapar? Bir kelimenin düğümünü bulur. Nasıl? Kelimenin kovasını hesaplar ve sadece o kovadaki listeyi gezer; her düğümde kelimeyi arananla karşılaştırır. Bulursa o düğümü, bulamazsa boş işaretçi döndürür. Neden karşılaştırıyor? Çünkü aynı kovada başka kelimeler de olabilir. put ve faynd bu fonksiyonu ortak kullanıyor.",
+   "visuals": [
+    {
+     "line": 166,
+     "scene": "find_node",
+     "frame": 2,
+     "cue": null
+    },
+    {
+     "line": 168,
+     "scene": "find_node",
+     "frame": 4,
+     "cue": "her düğümde"
+    },
+    {
+     "line": 168,
+     "scene": "find_node",
+     "frame": 6,
+     "cue": "Bulursa"
+    }
+   ]
+  },
+  {
+   "id": "s06_put",
+   "chapter": "put",
+   "text": "Şimdi put. Ne yapar? Kelimeyi numarasıyla birlikte kaydeder. Nasıl? Önce faynd nod ile bakar. Kelime zaten varsa sadece numarasını değiştirir; ikinci bir kayıt açmaz. Kelime yoksa, önce gerekirse grou ile kova dizisini büyütür. Kovayı ancak ondan sonra hesaplar, çünkü büyüyünce kova sayısı değişir. Sonra yeni düğümü o kovadaki listenin başına ekler. Neden başa? Çünkü başa eklemek tek adım; listenin sonuna yürümeye gerek yok. En sonda kelime sayısını bir artırır.",
+   "visuals": [
+    {
+     "line": 202,
+     "scene": "put_new",
+     "frame": 0,
+     "cue": null
+    },
+    {
+     "line": 205,
+     "scene": "put_existing",
+     "frame": 3,
+     "cue": "zaten varsa"
+    },
+    {
+     "line": 208,
+     "scene": "put_new",
+     "frame": 3,
+     "cue": "Kelime yoksa"
+    },
+    {
+     "line": 209,
+     "scene": "put_new",
+     "frame": 4,
+     "cue": "Kovayı ancak"
+    },
+    {
+     "line": 210,
+     "scene": "put_new",
+     "frame": 6,
+     "cue": "Sonra yeni düğümü"
+    },
+    {
+     "line": 211,
+     "scene": "put_new",
+     "frame": 7,
+     "cue": "En sonda"
+    }
+   ]
+  },
+  {
+   "id": "s07_grow",
+   "chapter": "grow",
+   "text": "Peki grou ne yapar? Kova dizisini iki katına çıkarır; dizi henüz yoksa, yani ilk kelime eklenirken, sekiz kovalık bir dizi açar. Ne zaman? Yeni bir kelime geldiğinde, kelime sayısı kova sayısına ulaşmışsa; mesela sekiz kovada sekiz kelime varken dokuzuncu kelime gelince. Nasıl? İki kat büyük yeni bir dizi açar. Her düğümün kovasını yeni kova sayısına göre yeniden hesaplar ve düğümü yeni dizideki listenin başına bağlar. Kelimeler kopyalanmaz, sadece işaretçiler değişir. Sonra eski dizinin belleğini serbest bırakır. Neden? Kova başına ortalama en fazla bir kelime düşsün, listeler kısa kalsın diye.",
+   "visuals": [
+    {
+     "line": 177,
+     "scene": "grow",
+     "frame": 1,
+     "cue": null
+    },
+    {
+     "line": 208,
+     "scene": "put_grow",
+     "frame": 1,
+     "cue": "Ne zaman"
+    },
+    {
+     "line": 179,
+     "scene": "grow",
+     "frame": 3,
+     "cue": "İki kat büyük"
+    },
+    {
+     "line": 185,
+     "scene": "grow",
+     "frame": 11,
+     "cue": "Her düğümün kovasını"
+    },
+    {
+     "line": 186,
+     "scene": "grow",
+     "frame": 12,
+     "cue": "ve düğümü yeni dizideki"
+    },
+    {
+     "line": 192,
+     "scene": "grow",
+     "frame": 28,
+     "cue": "Sonra eski dizinin"
+    },
+    {
+     "line": 194,
+     "scene": "grow",
+     "frame": 29,
+     "cue": "Neden? Kova başına"
+    }
+   ]
+  },
+  {
+   "id": "s08_find",
+   "chapter": "find",
+   "text": "faynd ne yapar? Kelimenin numarasını verir. faynd nod ile düğümü arar; bulursa numarayı rizalt değişkenine yazar ve tru döndürür. Bulamazsa fols döndürür ve rizalt değişkenine hiç dokunmaz.",
+   "visuals": [
+    {
+     "line": 217,
+     "scene": "find",
+     "frame": 3,
+     "cue": null
+    },
+    {
+     "line": 216,
+     "scene": "find",
+     "frame": 6,
+     "cue": "Bulamazsa"
+    }
+   ]
+  },
+  {
+   "id": "s09_erase",
+   "chapter": "erase",
+   "text": "ireys ne yapar? Kelimeyi siler. Nasıl? Kelimenin listesini gezerken bir önceki düğümü prev adlı değişkende tutar, çünkü tek yönlü bir listede geri gidemeyiz. Kelimeyi bulunca önceki düğüm onu atlar ve bir sonrakini gösterir. Silinen düğüm listenin ilkiyse, kovanın kendisi bir sonrakini gösterir. Sonra düğümü siler, kelime sayısını bir azaltır ve tru döndürür. Kelime yoksa fols döndürür.",
+   "visuals": [
+    {
+     "line": 234,
+     "scene": "erase_middle",
+     "frame": 6,
+     "cue": null
+    },
+    {
+     "line": 229,
+     "scene": "erase_middle",
+     "frame": 9,
+     "cue": "Kelimeyi bulunca"
+    },
+    {
+     "line": 230,
+     "scene": "erase_middle",
+     "frame": 10,
+     "cue": "Sonra düğümü siler"
+    },
+    {
+     "line": 231,
+     "scene": "erase_middle",
+     "frame": 11,
+     "cue": "ve tru döndürür"
+    }
+   ]
+  },
+  {
+   "id": "s10_size_clear",
+   "chapter": "size ve clear",
+   "text": "sayz sadece kelime sayısını döndürür; listeleri tek tek saymaz, bu yüzden çok hızlı. klir ise her listenin her düğümünü siler. Bir düğümü silmeden önce sonrakinin adresini okur, çünkü silindikten sonra o bellek artık bizim değil. En sonda dizinin belleğini serbest bırakır ve üç alanı sıfırlar; nesne yeni oluşturulmuş gibi olur.",
+   "visuals": [
+    {
+     "line": 240,
+     "scene": "size",
+     "frame": 0,
+     "cue": null
+    },
+    {
+     "line": 246,
+     "scene": "clear",
+     "frame": 1,
+     "cue": "klir ise"
+    },
+    {
+     "line": 246,
+     "scene": "clear",
+     "frame": 3,
+     "cue": "Bir düğümü silmeden"
+    },
+    {
+     "line": 251,
+     "scene": "clear",
+     "frame": 11,
+     "cue": "En sonda dizinin"
+    },
+    {
+     "line": 252,
+     "scene": "clear",
+     "frame": 12,
+     "cue": "üç alanı sıfırlar"
+    }
+   ]
+  },
+  {
+   "id": "s11_yikici",
+   "chapter": "Yıkıcı ve kopyalama",
+   "text": "Son olarak yıkıcı: nesne yok edilirken klir fonksiyonunu çağırır; böylece bellek sızıntısı olmaz. Kopyalama da kapalı. Kopyalama olsaydı iki nesne aynı düğümleri gösterirdi ve ikisi de onları silmeye çalışırdı; program çökerdi.",
+   "visuals": [
+    {
+     "line": 257,
+     "scene": "dtor",
+     "frame": 0,
+     "cue": null,
+     "cap": "<code>~StudentIndex() override { clear(); }</code>: nesne yok edilirken <code>clear()</code> çağrılır; kullanıcı clear çağırmasa bile bütün bellek serbest bırakılır."
+    },
+    {
+     "line": 199,
+     "scene": "copy",
+     "frame": 1,
+     "cue": "Kopyalama da"
+    }
+   ]
+  },
+  {
+   "id": "s12_ozet",
+   "chapter": "Özet",
+   "text": "Özetle: haş kelimeyi sayıya çevirir. faynd nod kelimeyi kovasındaki kısa listede arar. put ekler ya da günceller, grou listeleri kısa tutar, faynd numarayı bulur, ireys siler, sayz kelime sayısını verir, klir hepsini temizler. put, faynd ve ireys ortalamada kelimenin uzunluğuyla orantılı zaman alır. Teşekkürler.",
+   "visuals": [
+    {
+     "slide": "map",
+     "cue": null
+    }
+   ]
+  }
+ ]
+}

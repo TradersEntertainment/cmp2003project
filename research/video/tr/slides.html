@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{--bg:#EEF1F6;--surface:#FFFFFF;--sunk:#E3E8F0;--ink:#152033;--muted:#566378;--line:#CBD3E0;--accent:#2450C8;--accent-soft:#DCE5FB;--ok:#157A52;--ok-soft:#D6F0E3;--warn-soft:#FBEBC4;--warn:#8A5A00}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter","Segoe UI",sans-serif;font-feature-settings:"calt" 0}
+.slide{width:1920px;height:1080px;padding:90px 120px;display:none;flex-direction:column;gap:36px;justify-content:center}
+.slide.on{display:flex}
+h1{font-family:"Space Grotesk",sans-serif;font-size:96px;margin:0;line-height:1.05;letter-spacing:-.01em}
+h2{font-family:"Space Grotesk",sans-serif;font-size:64px;margin:0}
+.sub{font-size:36px;color:var(--muted)}
+.eyebrow{font-size:26px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700}
+code{font-family:"JetBrains Mono",monospace;font-variant-ligatures:none}
+.flow{display:flex;align-items:center;gap:28px}
+.box{background:var(--surface);border:3px solid var(--line);border-radius:18px;padding:28px 34px;font-size:34px;min-width:300px;text-align:center}
+.box.us{border-color:var(--accent);background:var(--accent-soft);font-weight:700}
+.arrow{font-size:56px;color:var(--muted)}
+.fns{display:flex;gap:18px;flex-wrap:wrap}
+.fn{font-family:"JetBrains Mono",monospace;font-size:34px;background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:12px 22px}
+.cab{display:grid;grid-template-columns:repeat(8,1fr);gap:16px;background:var(--sunk);border:3px solid var(--line);border-radius:20px;padding:22px}
+.dr{background:var(--surface);border:3px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:190px}
+.dr .n{font-family:"JetBrains Mono",monospace;font-size:26px;color:var(--muted)}
+.dr.hot{border-color:var(--accent)}
+.sh{font-family:"JetBrains Mono",monospace;font-size:24px;background:var(--bg);border:2px solid var(--line);border-radius:8px;padding:6px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh.new{background:var(--accent-soft);border-color:var(--accent);font-weight:700}
+.legend{display:flex;gap:40px;font-size:34px}
+.legend b{color:var(--accent)}
+table{border-collapse:collapse;font-size:36px;width:100%}
+th,td{text-align:left;padding:18px 24px;border-bottom:3px solid var(--line)}
+th{font-size:26px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+td code{font-size:34px}
+.note{font-size:30px;color:var(--muted)}
+ol{margin:0;padding-left:60px;font-size:40px;line-height:1.35;display:flex;flex-direction:column;gap:22px}
+.card{background:var(--surface);border-left:10px solid var(--accent);border-radius:14px;padding:30px 40px;font-size:38px}
+.map{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.fc{background:var(--surface);border:3px solid var(--line);border-radius:16px;padding:22px 28px;display:flex;flex-direction:column;gap:8px}
+.fc .nm{font-family:"JetBrains Mono",monospace;font-size:36px;font-weight:600;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.fc .nm small{font-family:"Inter",sans-serif;font-size:22px;color:var(--muted);font-weight:500}
+.fc .rl{font-size:30px;color:var(--muted)}
+.fc.help{background:var(--sunk)}
+.key2{display:flex;gap:36px;font-size:28px;color:var(--muted)}
+.key2 i{display:inline-block;width:28px;height:28px;border-radius:6px;border:3px solid var(--line);vertical-align:-5px;margin-right:10px;background:var(--surface)}
+.key2 i.h{background:var(--sunk)}
+</style>
+</head>
+<body>
+<section class="slide" id="title">
+  <span class="eyebrow" lang="en">CMP2003 · FindFast · Takım-62</span>
+  <h1>Fonksiyon fonksiyon</h1>
+  <p class="sub">Her fonksiyon için: ne yapar, nasıl yapar, neden böyle?</p>
+</section>
+
+<section class="slide" id="map">
+  <span class="eyebrow">Harita</span>
+  <h2>Kodumuzdaki fonksiyonlar</h2>
+  <div class="map"><div class="fc help"><div class="nm">hash<small>satır 156</small></div><div class="rl">kelime → sayı</div></div><div class="fc help"><div class="nm">find_node<small>satır 163</small></div><div class="rl">kelimeyi kovasındaki listede arar</div></div><div class="fc help"><div class="nm">grow<small>satır 174</small></div><div class="rl">diziyi iki katına çıkarır</div></div><div class="fc"><div class="nm">put<small>satır 202</small></div><div class="rl">kelimeyi ekler ya da günceller</div></div><div class="fc"><div class="nm">find<small>satır 214</small></div><div class="rl">kelimenin numarasını verir</div></div><div class="fc"><div class="nm">erase<small>satır 221</small></div><div class="rl">kelimeyi siler</div></div><div class="fc"><div class="nm">size<small>satır 240</small></div><div class="rl">kelime sayısını verir</div></div><div class="fc"><div class="nm">clear<small>satır 242</small></div><div class="rl">her şeyi siler</div></div><div class="fc"><div class="nm">~StudentIndex<small>satır 257</small></div><div class="rl">yok olurken clear çağırır</div></div></div>
+  <div class="key2"><span><i class="h"></i>yardımcı (private)</span><span><i></i>arama motorunun kullandığı</span></div>
+</section>
+
+<section class="slide" id="cabinet">
+  <span class="eyebrow">Benzetme</span>
+  <h2>Çekmeceli bir dolap</h2>
+  <div class="cab">
+    <div class="dr"><span class="n">0</span><span class="sh">security</span></div>
+    <div class="dr"><span class="n">1</span><span class="sh">catalog</span></div>
+    <div class="dr hot"><span class="n">2</span><span class="sh">data</span><span class="sh">archive</span></div>
+    <div class="dr"><span class="n">3</span></div>
+    <div class="dr"><span class="n">4</span><span class="sh">report</span></div>
+    <div class="dr"><span class="n">5</span></div>
+    <div class="dr"><span class="n">6</span><span class="sh">network</span></div>
+    <div class="dr"><span class="n">7</span></div>
+  </div>
+  <div class="legend"><span><b>çekmece</b> = kova</span><span><b>kâğıtlar</b> = bağlı liste</span><span><b>formül</b> = hash</span></div>
+</section>
+<script>
+window.show = id => { document.querySelectorAll('.slide').forEach(s => s.classList.toggle('on', s.id === id)); };
+</script>
+</body>
+</html>

@@ -1,0 +1,372 @@
+{
+ "voice": "onwK4e9ZLuTAKqWW03F9",
+ "language": "en",
+ "speed": 1.0,
+ "title": "FindFast: function by function",
+ "soft": [
+  "and",
+  "or",
+  "the",
+  "a",
+  "to",
+  "of",
+  "in",
+  "is",
+  "it"
+ ],
+ "caption": [
+  [
+   "Find Fast",
+   "FindFast"
+  ],
+  [
+   "three million, seventy-six thousand and ten",
+   "3,076,010"
+  ],
+  [
+   "thirty-one",
+   "31"
+  ],
+  [
+   "seventeen",
+   "17"
+  ],
+  [
+   "find node",
+   "find_node"
+  ],
+  [
+   "a null pointer",
+   "nullptr"
+  ],
+  [
+   "A-B and B-A",
+   "\"ab\" and \"ba\""
+  ]
+ ],
+ "segments": [
+  {
+   "id": "s01_giris",
+   "chapter": "Introduction",
+   "text": "Hi. In this video I will explain our Find Fast code function by function, as simply as possible. For each function I will say three things: what it does, how it does it, and why. First, here are the functions in our code: three of them are helpers, and the search engine uses the rest.",
+   "visuals": [
+    {
+     "slide": "title",
+     "cue": null
+    },
+    {
+     "slide": "map",
+     "cue": "First, here are"
+    }
+   ]
+  },
+  {
+   "id": "s02_fikir",
+   "chapter": "The main idea",
+   "text": "Let's start with the main idea. Our code is a dictionary: it stores every word together with the number it was given, for example seventeen for the word network. We keep the words in a cabinet with drawers. Each drawer is a bucket, and a formula, the hash, tells us which drawer a word goes into. Words in the same drawer sit one after another, like sheets of paper, in a linked list. In the code, the cabinet is an array: each bucket points to the first node of a list. When we search, we never open the whole cabinet, only the word's own bucket. That is the secret of the speed.",
+   "visuals": [
+    {
+     "slide": "cabinet",
+     "cue": null
+    },
+    {
+     "line": 140,
+     "scene": "overview",
+     "frame": 0,
+     "cue": "In the code, the cabinet"
+    }
+   ]
+  },
+  {
+   "id": "s03_dugum",
+   "chapter": "Node and fields",
+   "text": "Every word lives in a node. The node holds the word and its number. It also has a pointer called next: the address of the next node in the same list. In the last node, next is a null pointer. The class has three fields: the bucket array, the number of buckets, and the number of words.",
+   "visuals": [
+    {
+     "line": 145,
+     "scene": "node",
+     "frame": 1,
+     "cue": null
+    },
+    {
+     "line": 146,
+     "scene": "node",
+     "frame": 2,
+     "cue": "It also has a pointer"
+    },
+    {
+     "line": 152,
+     "scene": "fields",
+     "frame": 1,
+     "cue": "The class has three fields"
+    }
+   ]
+  },
+  {
+   "id": "s04_hash",
+   "chapter": "hash",
+   "text": "The first function is hash. What does it do? It turns a word into a number. How? It starts at zero, and for every letter it multiplies the number by thirty-one and adds the letter's code. For example, the word data becomes three million, seventy-six thousand and ten. The word's bucket is the remainder when this number is divided by the number of buckets: with eight buckets, data goes into bucket two. Why multiply by thirty-one? So that the order of the letters matters: A-B and B-A give different numbers. If we only added the codes, they would be the same.",
+   "visuals": [
+    {
+     "line": 159,
+     "scene": "hash",
+     "frame": 2,
+     "cue": null
+    },
+    {
+     "line": 159,
+     "scene": "hash",
+     "frame": 5,
+     "cue": "For example, the word data"
+    },
+    {
+     "line": 160,
+     "scene": "hash",
+     "frame": 6,
+     "cue": "The word's bucket"
+    },
+    {
+     "line": 159,
+     "scene": "hash",
+     "frame": 7,
+     "cue": "Why multiply"
+    }
+   ]
+  },
+  {
+   "id": "s05_findnode",
+   "chapter": "find_node",
+   "text": "Next is find node. What does it do? It finds the node of a word. How? It computes the word's bucket and walks only the list in that bucket, comparing the word at every node. If it finds the word, it returns that node; if not, it returns a null pointer. Why compare? Because other words can be in the same bucket. put and find both use this function.",
+   "visuals": [
+    {
+     "line": 166,
+     "scene": "find_node",
+     "frame": 2,
+     "cue": null
+    },
+    {
+     "line": 168,
+     "scene": "find_node",
+     "frame": 4,
+     "cue": "comparing the word"
+    },
+    {
+     "line": 168,
+     "scene": "find_node",
+     "frame": 6,
+     "cue": "If it finds the word"
+    }
+   ]
+  },
+  {
+   "id": "s06_put",
+   "chapter": "put",
+   "text": "Now put. What does it do? It stores a word with its number. How? First it looks with find node. If the word is already there, it only changes the number; it never adds a second entry. If not, it first calls grow if needed, to make the bucket array bigger. Only then does it compute the word's bucket, because growing changes the number of buckets. Then it adds the new node at the front of that bucket's list. Why the front? Because adding at the front is one step; there is no need to walk to the end of the list. Finally, it adds one to the word count.",
+   "visuals": [
+    {
+     "line": 202,
+     "scene": "put_new",
+     "frame": 0,
+     "cue": null
+    },
+    {
+     "line": 205,
+     "scene": "put_existing",
+     "frame": 3,
+     "cue": "If the word is already there"
+    },
+    {
+     "line": 208,
+     "scene": "put_new",
+     "frame": 3,
+     "cue": "If not, it first"
+    },
+    {
+     "line": 209,
+     "scene": "put_new",
+     "frame": 4,
+     "cue": "Only then"
+    },
+    {
+     "line": 210,
+     "scene": "put_new",
+     "frame": 6,
+     "cue": "Then it adds the new node"
+    },
+    {
+     "line": 211,
+     "scene": "put_new",
+     "frame": 7,
+     "cue": "Finally,"
+    }
+   ]
+  },
+  {
+   "id": "s07_grow",
+   "chapter": "grow",
+   "text": "So what does grow do? It doubles the bucket array. The very first time, when there is no array yet, it makes eight buckets. When? When a new word arrives and the number of words has already reached the number of buckets; for example, when there are eight words in eight buckets and a ninth word arrives. How? It opens a new array twice as big. It recomputes every node's bucket for the new number of buckets, and links the node at the front of its list in the new array. The words are not copied; only pointers change. Then it frees the old array. Why? So that there is at most one word per bucket on average, which keeps the lists short.",
+   "visuals": [
+    {
+     "line": 177,
+     "scene": "grow",
+     "frame": 1,
+     "cue": null
+    },
+    {
+     "line": 208,
+     "scene": "put_grow",
+     "frame": 1,
+     "cue": "When? When a new word"
+    },
+    {
+     "line": 179,
+     "scene": "grow",
+     "frame": 3,
+     "cue": "It opens a new array"
+    },
+    {
+     "line": 185,
+     "scene": "grow",
+     "frame": 11,
+     "cue": "It recomputes every node's bucket"
+    },
+    {
+     "line": 186,
+     "scene": "grow",
+     "frame": 12,
+     "cue": "and links the node"
+    },
+    {
+     "line": 192,
+     "scene": "grow",
+     "frame": 28,
+     "cue": "Then it frees the old array"
+    },
+    {
+     "line": 194,
+     "scene": "grow",
+     "frame": 29,
+     "cue": "Why? So that"
+    }
+   ]
+  },
+  {
+   "id": "s08_find",
+   "chapter": "find",
+   "text": "What does find do? It gives the word's number. It looks for the node with find node; if it finds it, it writes the number into the result variable and returns true. If not, it returns false and does not touch result at all.",
+   "visuals": [
+    {
+     "line": 217,
+     "scene": "find",
+     "frame": 3,
+     "cue": null
+    },
+    {
+     "line": 216,
+     "scene": "find",
+     "frame": 6,
+     "cue": "If not, it returns false"
+    }
+   ]
+  },
+  {
+   "id": "s09_erase",
+   "chapter": "erase",
+   "text": "What does erase do? It deletes a word. How? While walking the word's list, it remembers the previous node in a variable called prev, because in a one-way list we cannot go back. When it finds the word, the previous node skips it and points to the next one. If the word was the first node, the bucket itself points to the next one. Then it deletes the node, subtracts one from the word count, and returns true. If the word is not there, it returns false.",
+   "visuals": [
+    {
+     "line": 234,
+     "scene": "erase_middle",
+     "frame": 6,
+     "cue": null
+    },
+    {
+     "line": 229,
+     "scene": "erase_middle",
+     "frame": 9,
+     "cue": "When it finds the word"
+    },
+    {
+     "line": 230,
+     "scene": "erase_middle",
+     "frame": 10,
+     "cue": "Then it deletes the node"
+    },
+    {
+     "line": 231,
+     "scene": "erase_middle",
+     "frame": 11,
+     "cue": "and returns true"
+    }
+   ]
+  },
+  {
+   "id": "s10_size_clear",
+   "chapter": "size and clear",
+   "text": "size only returns the word count; it never counts the lists one by one, so it is very fast. clear, on the other hand, deletes every node of every list. Before deleting a node, it reads the address of the next one, because after deletion that memory is no longer ours. At the end it frees the array and resets the three fields, so the object is like new.",
+   "visuals": [
+    {
+     "line": 240,
+     "scene": "size",
+     "frame": 0,
+     "cue": null
+    },
+    {
+     "line": 246,
+     "scene": "clear",
+     "frame": 1,
+     "cue": "clear, on the other hand"
+    },
+    {
+     "line": 246,
+     "scene": "clear",
+     "frame": 3,
+     "cue": "Before deleting a node"
+    },
+    {
+     "line": 251,
+     "scene": "clear",
+     "frame": 11,
+     "cue": "At the end it frees"
+    },
+    {
+     "line": 252,
+     "scene": "clear",
+     "frame": 12,
+     "cue": "and resets the three fields"
+    }
+   ]
+  },
+  {
+   "id": "s11_yikici",
+   "chapter": "Destructor and copying",
+   "text": "Finally, the destructor: when the object is destroyed, it calls clear, so no memory leaks. Copying is disabled, too. If copying were allowed, two objects would point to the same nodes and both would try to delete them; the program would crash.",
+   "visuals": [
+    {
+     "line": 257,
+     "scene": "dtor",
+     "frame": 0,
+     "cue": null,
+     "cap": "<code>~StudentIndex() override { clear(); }</code>: when the object is destroyed, <code>clear()</code> is called, so all memory is freed even if the user never calls clear."
+    },
+    {
+     "line": 199,
+     "scene": "copy",
+     "frame": 1,
+     "cue": "Copying is disabled"
+    }
+   ]
+  },
+  {
+   "id": "s12_ozet",
+   "chapter": "Summary",
+   "text": "To sum up: hash turns a word into a number. find node searches for the word in its bucket's short list. put adds or updates, grow keeps the lists short, find gives the number, erase deletes, size returns the word count, and clear cleans everything up. On average, put, find and erase take time proportional to the length of the word. Thank you.",
+   "visuals": [
+    {
+     "slide": "map",
+     "cue": null
+    }
+   ]
+  }
+ ]
+}
