@@ -1,0 +1,114 @@
+{
+ "voice": "Q2IX97JeHBY3vNGzgM5s",
+ "language": "tr",
+ "speed": 1.05,
+ "title": "FindFast: 3 karışık satır",
+ "tail": 1.0,
+ "gap": 0.5,
+ "soft": [
+  "ve",
+  "ile",
+  "bir"
+ ],
+ "caption": [
+  [
+   "meyk indeks",
+   "make_index"
+  ],
+  [
+   "memori meyk",
+   "memory::make"
+  ],
+  [
+   "memori distroy",
+   "memory::destroy"
+  ],
+  [
+   "Eşittir dilit",
+   "= delete"
+  ],
+  [
+   "dilit",
+   "delete"
+  ],
+  [
+   "Statik kast",
+   "static_cast"
+  ],
+  [
+   "klir",
+   "clear"
+  ],
+  [
+   "Overrayd",
+   "override"
+  ]
+ ],
+ "segments": [
+  {
+   "id": "s1_make",
+   "chapter": "make_index",
+   "text": "Birincisi meyk indeks. memori meyk, indeksi takip edilen bellekte oluşturuyor. Köşeli parantezle başlayan kısım bir lambda: isimsiz küçük bir fonksiyon, yani silme talimatı. Akıllı işaretçi yok olurken, dilit yerine bu talimatı çalıştırıyor; çünkü memori meyk ile alınan bellek, memori distroy ile geri verilir. Statik kast da işaretçiyi gerçek türüne çeviriyor.",
+   "visuals": [
+    {
+     "slide": "intro",
+     "cue": null
+    },
+    {
+     "slide": "a1",
+     "cue": "memori meyk, indeksi"
+    },
+    {
+     "slide": "a2",
+     "cue": "Köşeli parantezle"
+    },
+    {
+     "slide": "a3",
+     "cue": "Akıllı işaretçi yok olurken"
+    }
+   ]
+  },
+  {
+   "id": "s2_dtor",
+   "chapter": "Yıkıcı",
+   "text": "memori distroy önce yıkıcıyı çağırıyor, sonra nesnenin belleğini geri veriyor. Yıkıcı da klir fonksiyonunu çağırıyor: bütün düğümler ve dizi geri veriliyor, bellek sızmıyor. Overrayd ise sadece bir kontrol: derleyici, üst sınıfta sanal bir yıkıcı var mı diye bakıyor.",
+   "visuals": [
+    {
+     "slide": "b1",
+     "cue": null
+    },
+    {
+     "slide": "b2",
+     "cue": "bütün düğümler"
+    },
+    {
+     "slide": "b3",
+     "cue": "Overrayd ise"
+    }
+   ]
+  },
+  {
+   "id": "s3_copy",
+   "chapter": "Kopyalama yasak",
+   "text": "Son olarak kopyalama yasak. Kopyalansaydı, a ile b aynı düğümleri gösterirdi. a yok olunca düğümler silinir. b yok olunca aynı düğümler ikinci kez silinir ve program çökebilir. Eşittir dilit, bunu derleme anında yasaklıyor.",
+   "visuals": [
+    {
+     "slide": "c1",
+     "cue": null
+    },
+    {
+     "slide": "c2",
+     "cue": "a yok olunca"
+    },
+    {
+     "slide": "c3",
+     "cue": "b yok olunca"
+    },
+    {
+     "slide": "c4",
+     "cue": "Eşittir dilit"
+    }
+   ]
+  }
+ ]
+}

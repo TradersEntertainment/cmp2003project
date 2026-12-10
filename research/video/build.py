@@ -12,8 +12,8 @@ os.makedirs(B, exist_ok=True)
 d = json.load(open(os.path.join(V, 'script.json'), encoding='utf-8'))
 
 LEAD = 0.5      # silence before the first segment
-GAP = 0.8       # silence after each segment
-TAIL = 2.5      # silence after the last segment
+GAP = d.get('gap', 0.8)  # silence after each segment
+TAIL = d.get('tail', 2.5)  # silence after the last segment
 
 # Everything language-specific comes from script.json.
 CUES = {s['id']: [v.get('cue') for v in s['visuals']] for s in d['segments']}
