@@ -23,7 +23,7 @@ body{margin:0;display:flex;flex-direction:column;overflow:hidden;font-size:15px}
 .top button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
 .count{font-family:var(--f-mono);font-size:14px;min-width:64px;text-align:center;white-space:nowrap}
 .prog{display:flex;gap:3px;padding-block:6px;background:var(--surface);border-bottom:1px solid var(--line)}
-.prog button{flex:var(--n) 1 0;height:9px;padding:0;border-radius:3px;border:0;background:var(--sunk);position:relative}
+.prog button{flex:var(--n) 1 0;height:9px;padding:0;border-radius:3px;border:0;background:color-mix(in srgb,var(--muted) 28%,var(--surface));position:relative}
 .prog button.done{background:color-mix(in srgb,var(--accent) 45%,var(--sunk))}
 .prog button.cur{background:var(--accent)}
 .prog button:hover{outline:2px solid var(--accent);outline-offset:1px}
@@ -48,7 +48,7 @@ body{margin:0;display:flex;flex-direction:column;overflow:hidden;font-size:15px}
 .stage .legend{flex:0 0 auto}
 .lplayer{display:none;gap:6px;align-items:center}
 body.line-mode .lplayer{display:flex}
-#linecard{display:none;flex:0 0 auto;max-height:64%;overflow:auto}
+#linecard{display:none;flex:0 0 auto;max-height:60%;overflow:auto}
 #linecard .secbox{margin-top:2px}
 body.line-mode #linecard{display:flex}
 #linecard .ttl{justify-content:space-between}
@@ -59,6 +59,7 @@ body.line-mode #linecard{display:flex}
 .say p b{font-weight:700}
 .say .hint{display:block;font-size:14px;color:var(--muted);margin-top:4px}
 body.notes-off .say{display:none}
+@media (min-width:900px) and (min-height:541px){body.line-mode .say{display:none}}   /* line mode: the card has the Esc button; the space goes to the code */
 body.line-mode .say{border-top-color:var(--warn)}
 body.line-mode .say .lab{color:var(--warn)}
 
@@ -195,7 +196,7 @@ body.blank::after{content:"";position:fixed;inset:0;background:#000;z-index:100}
           <tr><td><code>size</code></td><td>O(1)</td><td>O(1)</td></tr>
           <tr><td><code>clear</code> / yıkıcı</td><td>O(n + b)</td><td>O(n + b)</td></tr>
         </table>
-        <p class="big">n log n değil: ağaç olsaydı her işlem O(log n), n işlem O(n log n) olurdu. Biz kovayı karşılaştırarak aramıyoruz, doğrudan hesaplıyoruz.</p>
+        <p class="big">n log n değil. L sabit sayılırsa: ağaçta her işlem O(log n), n işlem O(n log n); bizde her işlem O(1), n işlem O(n). Kovayı karşılaştırarak aramıyoruz, doğrudan hesaplıyoruz.</p>
         <p class="note">b = kova sayısı. En kötü durum: bütün kelimeler aynı kovaya düşerse. Bellek: kelime başına 32 + L bayt, kova başına 8 bayt.</p>
       </section>
       <section class="sl" id="sl-summary">

@@ -240,25 +240,28 @@ def("destroy", "memory::destroy(node): ne geri veriliyor?", () => ({ diag: "d0" 
 });
 
 def("clear", "clear(): her şeyi sil, alanları sıfırla", () => ({ arr: table(BASE6, 8), count: 6 }), (s, step) => {
+  // clear never writes buckets_[i]: a deleted node stays drawn (struck through) in its row until the array is freed
+  const dead = [], raw = step;
+  step = (l, c, o) => { dead.forEach(w => { s.hl[w] = s.hl[w] || "gone"; }); raw(l, c, o); };
   step([242], "<code>clear()</code>: bütün düğümler silinecek, dizi geri verilecek.");
   for (let i = 0; i < 8; i++) {
     const ch = s.arr[i]; if (!ch.length) continue;
     const detail = ch.length > 1;
-    while (ch.length) {
-      const n = ch[0], nx = ch[1]; s.hb = i;
+    for (let j = 0; j < ch.length; j++) {
+      const n = ch[j], nx = ch[j + 1]; s.hb = i;
       if (detail) {
         tag(s, n.w, "node"); s.hl[n.w] = "cur"; if (nx) { tag(s, nx.w, "next"); s.hl[nx.w] = "prev"; }
         step(table(BASE6, 8)[i][0].w === n.w ? [243, 244, 245, 246] : [245, 246], `${table(BASE6, 8)[i][0].w === n.w ? `i = ${i}: ` : `Döngünün başına döndük (<code>node</code> = ${q(n.w)}, nullptr değil; 244. satır tekrar çalışmaz). `}<code>next = node->next</code> → ${nx ? q(nx.w) : "<code>nullptr</code>"}. <b>Önce</b> okuyoruz: <code>destroy</code>'dan sonra o bellek artık bizim değil, okumak use-after-free olur.`, { vars: { i: String(i), node: q(n.w), next: nx ? q(nx.w) : "nullptr" } });
         s.hl[n.w] = "gone"; tag(s, n.w, "node"); step([247], `<code>memory::destroy(node)</code> → ${q(n.w)} silindi.`, { vars: { node: q(n.w) } });
-        ch.shift(); if (nx) { tag(s, nx.w, "node"); s.hl[nx.w] = "cur"; }
+        dead.push(n.w); if (nx) { tag(s, nx.w, "node"); s.hl[nx.w] = "cur"; }
         step([248], `<code>node = next</code> → ${nx ? q(nx.w) : "<code>nullptr</code>"}.`, { vars: { node: nx ? q(nx.w) : "nullptr" } });
       } else {
-        s.hl[n.w] = "gone"; step([243, 244, 245, 246, 247, 248], `i = ${i}: listede tek düğüm var, ${q(n.w)}. Önce <code>next</code> okunuyor (<code>nullptr</code>), sonra düğüm siliniyor.`, { vars: { i: String(i) } }); ch.shift();
+        s.hl[n.w] = "gone"; step([243, 244, 245, 246, 247, 248], `i = ${i}: listede tek düğüm var, ${q(n.w)}. Önce <code>next</code> okunuyor (<code>nullptr</code>), sonra düğüm siliniyor.`, { vars: { i: String(i) } }); dead.push(n.w);
       }
     }
   }
   s.hb = -1;
-  step([249, 250, 251], "Bütün listeler boş. <code>memory::deallocate(buckets_)</code>: dizi geri verildi.");
+  step([249, 250, 251], "Bütün düğümler silindi (üstü çizili). Kova hücrelerinde hâlâ eski adresler var, ama artık kimse onları okumuyor. <code>memory::deallocate(buckets_)</code>: dizi geri verildi.");
   s.arr = null; s.bc = 0; s.count = 0;
   step([252, 253, 254], "<code>buckets_ = nullptr</code>, <code>bucket_count_ = 0</code>, <code>count_ = 0</code>. Nesne yeni oluşturulmuş gibi: tekrar <code>put</code> edilebilir (T13).");
   step([243], "İkinci kez <code>clear()</code>: <code>bucket_count_</code> 0 olduğu için döngü <b>hiç dönmez</b>.");
@@ -280,7 +283,7 @@ def("copy", "Kopyalama neden yasak?", () => ({ diag: "c0" }), (s, step) => {
 });
 
 def("dtor", "Yıkıcı", () => ({ arr: table(BASE6, 8), count: 6 }), (s, step) => {
-  step([257], "<code>~StudentIndex() override { clear(); }</code>: nesne yok edilirken <code>clear()</code> çağrılır; kullanıcı <code>clear</code> çağırmasa bile bütün bellek geri verilir (T15). <code>override</code>: <code>Index</code>'in yıkıcısı sanal (virtual); bu yüzden nesne <code>Index*</code> üzerinden silinse de önce bizim yıkıcımız, sonra <code>Index</code>'in yıkıcısı çalışır.");
+  step([257], "<code>~StudentIndex() override { clear(); }</code>: nesne yok edilirken <code>clear()</code> çağrılır; kullanıcı <code>clear</code> çağırmasa bile bütün bellek geri verilir (T15). <code>override</code>: derleyici, <code>Index</code>'in yıkıcısının sanal olduğunu kontrol eder; değilse derleme hatası verir. Asıl iş <code>Index</code>'teki <code>virtual</code>'da: nesne <code>Index*</code> üzerinden silinse bile önce bizim yıkıcımız, sonra <code>Index</code>'inki çalışır. <code>override</code>'ı silsek davranış değişmezdi, sadece bu kontrol olmazdı.");
   s.arr = null; s.bc = 0; s.count = 0;
   step([257], "Sonuç: bütün düğümler, harf kopyaları ve dizi geri verildi.");
 });

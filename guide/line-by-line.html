@@ -468,25 +468,28 @@ def("destroy", "memory::destroy(node): what is given back?", () => ({ diag: "d0"
 });
 
 def("clear", "clear(): delete everything, reset the fields", () => ({ arr: table(BASE6, 8), count: 6 }), (s, step) => {
+  // clear never writes buckets_[i]: a deleted node stays drawn (struck through) in its row until the array is freed
+  const dead = [], raw = step;
+  step = (l, c, o) => { dead.forEach(w => { s.hl[w] = s.hl[w] || "gone"; }); raw(l, c, o); };
   step([242], "<code>clear()</code>: every node will be deleted and the array will be given back.");
   for (let i = 0; i < 8; i++) {
     const ch = s.arr[i]; if (!ch.length) continue;
     const detail = ch.length > 1;
-    while (ch.length) {
-      const n = ch[0], nx = ch[1]; s.hb = i;
+    for (let j = 0; j < ch.length; j++) {
+      const n = ch[j], nx = ch[j + 1]; s.hb = i;
       if (detail) {
         tag(s, n.w, "node"); s.hl[n.w] = "cur"; if (nx) { tag(s, nx.w, "next"); s.hl[nx.w] = "prev"; }
         step(table(BASE6, 8)[i][0].w === n.w ? [243, 244, 245, 246] : [245, 246], `${table(BASE6, 8)[i][0].w === n.w ? `i = ${i}: ` : `Back at the top of the loop (<code>node</code> = ${q(n.w)}, not nullptr; line 244 does not run again). `}<code>next = node->next</code> → ${nx ? q(nx.w) : "<code>nullptr</code>"}. We read it <b>first</b>: after <code>destroy</code> that memory is no longer ours, and reading it would be a use-after-free.`, { vars: { i: String(i), node: q(n.w), next: nx ? q(nx.w) : "nullptr" } });
         s.hl[n.w] = "gone"; tag(s, n.w, "node"); step([247], `<code>memory::destroy(node)</code> → ${q(n.w)} is deleted.`, { vars: { node: q(n.w) } });
-        ch.shift(); if (nx) { tag(s, nx.w, "node"); s.hl[nx.w] = "cur"; }
+        dead.push(n.w); if (nx) { tag(s, nx.w, "node"); s.hl[nx.w] = "cur"; }
         step([248], `<code>node = next</code> → ${nx ? q(nx.w) : "<code>nullptr</code>"}.`, { vars: { node: nx ? q(nx.w) : "nullptr" } });
       } else {
-        s.hl[n.w] = "gone"; step([243, 244, 245, 246, 247, 248], `i = ${i}: the list has one node, ${q(n.w)}. First <code>next</code> is read (<code>nullptr</code>), then the node is deleted.`, { vars: { i: String(i) } }); ch.shift();
+        s.hl[n.w] = "gone"; step([243, 244, 245, 246, 247, 248], `i = ${i}: the list has one node, ${q(n.w)}. First <code>next</code> is read (<code>nullptr</code>), then the node is deleted.`, { vars: { i: String(i) } }); dead.push(n.w);
       }
     }
   }
   s.hb = -1;
-  step([249, 250, 251], "All lists are empty. <code>memory::deallocate(buckets_)</code>: the array is given back.");
+  step([249, 250, 251], "All nodes are deleted (struck through). The bucket cells still hold old addresses, but nothing reads them any more. <code>memory::deallocate(buckets_)</code>: the array is given back.");
   s.arr = null; s.bc = 0; s.count = 0;
   step([252, 253, 254], "<code>buckets_ = nullptr</code>, <code>bucket_count_ = 0</code>, <code>count_ = 0</code>. The object is just like a freshly created one: you can <code>put</code> into it again (T13).");
   step([243], "A second <code>clear()</code>: since <code>bucket_count_</code> is 0, the loop <b>does not run at all</b>.");
@@ -508,7 +511,7 @@ def("copy", "Why is copying forbidden?", () => ({ diag: "c0" }), (s, step) => {
 });
 
 def("dtor", "Destructor", () => ({ arr: table(BASE6, 8), count: 6 }), (s, step) => {
-  step([257], "<code>~StudentIndex() override { clear(); }</code>: when the object is destroyed, <code>clear()</code> is called, so all memory is given back even if the user never calls <code>clear</code> (T15). <code>override</code>: the destructor of <code>Index</code> is virtual, so even when the object is deleted through an <code>Index*</code>, our destructor runs first and then the one of <code>Index</code>.");
+  step([257], "<code>~StudentIndex() override { clear(); }</code>: when the object is destroyed, <code>clear()</code> is called, so all memory is given back even if the user never calls <code>clear</code> (T15). <code>override</code>: the compiler checks that the destructor of <code>Index</code> is virtual, and gives an error if it is not. The real work is done by <code>virtual</code> in <code>Index</code>: even when the object is deleted through an <code>Index*</code>, our destructor runs first and then the one of <code>Index</code>. Without <code>override</code> the behaviour would be the same, only this check would be gone.");
   s.arr = null; s.bc = 0; s.count = 0;
   step([257], "Result: all nodes, the letter copies and the array have been given back.");
 });
@@ -610,7 +613,7 @@ window.LINES = {
 252: { t: "<code>buckets_ = nullptr</code>.", y: "So that it does not point to freed memory. The destructor also calls <code>clear()</code>, so this line is needed even if the user calls clear only once.", k: ["What would happen without this line?", "<code>buckets_</code> would keep pointing to the freed array. Then either the clear called by the destructor (251) or the grow in the next put (192) would <code>deallocate</code> the same array a second time: a double free. T12, T13 and T14 run exactly this sequence."], sc: "clear" },
 253: { t: "<code>bucket_count_ = 0</code>.", y: "The main reason: <code>find_node</code> (165) and <code>erase</code> (222) check for \"no array\" with <code>bucket_count_ == 0</code>. If we did not set it to 0, a <code>find</code> after clear would read the array, which is nullptr (a crash; T13 does a find after clear). Also, this way the loop does not run on a second clear, and the next put creates 8 buckets again through grow.", sc: "clear" },
 254: { t: "<code>count_ = 0</code>: <code>size()</code> is now 0.", sc: "clear" },
-257: { t: "Destructor: only calls <code>clear()</code>.", y: "All memory is freed even if the user never calls <code>clear</code> (T15). <code>override</code>: it overrides Index's virtual destructor (from the template). It does not replace it: after our destructor finishes, <code>Index</code>'s destructor also runs automatically.", k: ["What does the destructor do?", "It calls clear(), so when the object is destroyed, all nodes, character copies and the array are freed."], sc: "dtor" },
+257: { t: "Destructor: only calls <code>clear()</code>.", y: "All memory is freed even if the user never calls <code>clear</code> (T15). <code>override</code>: the compiler checks that the destructor of <code>Index</code> (from the template) is virtual. Because it is virtual, the destructor of <code>Index</code> also runs automatically after ours; that behaviour comes from <code>virtual</code>, <code>override</code> is only the check.", k: ["What does the destructor do?", "It calls clear(), so when the object is destroyed, all nodes, character copies and the array are freed."], sc: "dtor" },
 258: { t: "End of the class.", sc: "class" },
 260: { t: "<code>make_index</code>: comes from the template; we did not change it.", y: "We are not allowed to change this function. It creates our <code>StudentIndex</code> with <code>memory::make</code> and uses <code>memory::destroy</code> to delete it.", k: ["Did you write <code>make_index</code>?", "No, it was in the template and we were told not to change it. The tests and the engine get the index from this function."], sc: "make_index" },
 261: { t: "If the requested name is not \"student\", it throws an error (from the template).", sc: "make_index" },
@@ -751,10 +754,10 @@ function rows(arr, f, which) {
 function renderFrame(f) {
   let h = "";
   if (!f.diag || f.arr) {
-    const own = f.vars || {};
+    const own = f.vars || {}, FIELDS = ["buckets_", "bucket_count_", "count_"];
     const obj = f.hash ? "" : [["buckets_", f.arr ? "array (" + f.arr.length + ")" : "nullptr"], ["bucket_count_", f.arr ? f.arr.length : 0], ["count_", f.count]]
-      .filter(([k]) => !(k in own)).map(([k, v]) => `<span class="var obj">${k} = <b>${v}</b></span>`).join("");
-    const vars = Object.entries(f.vars || {}).map(([k, v]) => `<span class="var">${esc(k)} = <b>${esc(v)}</b></span>`).join("");
+      .map(([k, v]) => `<span class="var obj">${k} = <b>${k in own ? esc(own[k]) : v}</b></span>`).join("");
+    const vars = Object.entries(own).filter(([k]) => f.hash || !FIELDS.includes(k)).map(([k, v]) => `<span class="var">${esc(k)} = <b>${esc(v)}</b></span>`).join("");
     if (obj || vars) h += `<div class="vars">${obj}${vars}</div>`;
   }
   if (f.hash) {
@@ -770,7 +773,7 @@ function renderFrame(f) {
   const dense = n => (n > 8 ? " dense" : "");
   if (f.arr) h += `<div><div class="arrlab">buckets_ (${f.arr.length})</div><div class="rows${dense(f.arr.length)}">${rows(f.arr, f, "old")}</div></div>`;
   if (f.narr) h += `<div><div class="arrlab">new_buckets (${f.narr.length})</div><div class="rows${dense(f.narr.length)}">${rows(f.narr, f, "new")}</div></div>`;
-  else if (!f.arr && !f.diag && !f.hash) h += `<div class="hidden-answer">No bucket array yet (buckets_ = nullptr).</div>`;
+  else if (!f.arr && !f.diag && !f.hash) h += `<div class="hidden-answer">No bucket array (buckets_ = nullptr).</div>`;
   return h;
 }
 
@@ -895,7 +898,7 @@ document.addEventListener("keydown", e => {
 });
 document.documentElement.lang = "en";
 selectLine(202);
-window.__ss = { SCENES, info, selectLine, setMode, loadScene, framesOf: id => SCENES[id].make() };
+window.__ss = { SCENES, info, selectLine, setMode, loadScene, renderFrame, framesOf: id => SCENES[id].make() };
 })();
 
 </script>

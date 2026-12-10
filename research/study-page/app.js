@@ -78,10 +78,10 @@ function rows(arr, f, which) {
 function renderFrame(f) {
   let h = "";
   if (!f.diag || f.arr) {
-    const own = f.vars || {};
+    const own = f.vars || {}, FIELDS = ["buckets_", "bucket_count_", "count_"];
     const obj = f.hash ? "" : [["buckets_", f.arr ? "dizi (" + f.arr.length + ")" : "nullptr"], ["bucket_count_", f.arr ? f.arr.length : 0], ["count_", f.count]]
-      .filter(([k]) => !(k in own)).map(([k, v]) => `<span class="var obj">${k} = <b>${v}</b></span>`).join("");
-    const vars = Object.entries(f.vars || {}).map(([k, v]) => `<span class="var">${esc(k)} = <b>${esc(v)}</b></span>`).join("");
+      .map(([k, v]) => `<span class="var obj">${k} = <b>${k in own ? esc(own[k]) : v}</b></span>`).join("");
+    const vars = Object.entries(own).filter(([k]) => f.hash || !FIELDS.includes(k)).map(([k, v]) => `<span class="var">${esc(k)} = <b>${esc(v)}</b></span>`).join("");
     if (obj || vars) h += `<div class="vars">${obj}${vars}</div>`;
   }
   if (f.hash) {
@@ -148,6 +148,7 @@ function explainLine(n) {
   if (I.t) h += `<div class="blk"><h3>Ne yapar</h3><p>${I.t}</p></div>`;
   if (I.y) h += `<div class="blk"><h3>Neden</h3><p>${I.y}</p></div>`;
   if (I.k) h += `<div class="ask"><b>Hoca sorarsa: ${I.k[0]}</b><span>${I.k[1]}</span></div>`;
+  if (I.k2) h += `<div class="ask"><b>Hoca sorarsa: ${I.k2[0]}</b><span>${I.k2[1]}</span></div>`;
   return h;
 }
 function navRow(extra = "") {
@@ -250,5 +251,5 @@ document.addEventListener("keydown", e => {
 });
 document.documentElement.lang = "tr";
 selectLine(202);
-window.__ss = { SCENES, info, selectLine, setMode, loadScene, framesOf: id => SCENES[id].make() };
+window.__ss = { SCENES, info, selectLine, setMode, loadScene, renderFrame, framesOf: id => SCENES[id].make() };
 })();

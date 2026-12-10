@@ -5,7 +5,7 @@ const STEPS = [
   { c: 0, slide: "title", say: "Merhaba. FindFast projesinde bizden istenen <b>StudentIndex</b> sınıfını yazdık. Kodu adım adım, ekrandaki animasyonla anlatacağım." },
   { c: 0, slide: "task", say: "Belgeleri okuyan ve aramayı yapan motor şablonda hazır. Motorun bir sözlüğe ihtiyacı var: her kelimeyi bir liste numarasına eşleyen, örneğin network → 17. Bu sözlüğü, yani <b>StudentIndex</b>'i biz yazdık; beş işlemi var: put, find, erase, size ve clear." },
   { c: 1, slide: "cabinet", say: "Bunu çekmeceli bir dolap gibi düşünün. Bir formül, yani hash, kelimeden büyük bir sayı üretiyor; bu sayı kelimenin çekmecesini, yani kovasını seçiyor. Aynı kovaya düşen kelimeler bir bağlı listede art arda duruyor. Ararken sadece o çekmeceyi açıyoruz; hızın sırrı bu." },
-  { c: 1, sc: "overview", f: 0, lines: [140, 152], say: "Kodda dolap <b>buckets_</b> dizisi: 8 kova, her kova bir bağlı listenin başını gösteriyor. data ile archive aynı 2. kovaya düştü; buna çakışma denir ve normaldir, ikisi aynı listede duruyor." },
+  { c: 1, sc: "overview", f: 0, lines: [152], say: "Kodda dolap <b>buckets_</b> dizisi: 8 kova, her kova bir bağlı listenin başını gösteriyor. data ile archive aynı 2. kovaya düştü; buna çakışma denir ve normaldir, ikisi aynı listede duruyor." },
   { c: 2, sc: "node", f: 1, say: "Her kelime bir düğümde duruyor. Düğümün ilk parçası şablonun hazır <b>Record</b> yapısı: kelime ve numarası. Kelimenin kopyasını Record içindeki <b>Key</b> kendisi alıyor; dışarıdaki metin sonradan değişse de bizim kopyamız güvende." },
   { c: 2, sc: "node", f: 2, opt: true, say: "Düğümün ikinci parçası <b>next</b>: aynı listedeki bir sonraki düğümün adresi. Listenin son düğümünde nullptr var." },
   { c: 2, sc: "fields", f: 0, say: "Sınıfın üç alanı var: kova dizisi <b>buckets_</b>, kova sayısı <b>bucket_count_</b> ve kelime sayısı <b>count_</b>. Başta dizi yok; ilk put 8 kovalık diziyi oluşturuyor." },
@@ -17,7 +17,7 @@ const STEPS = [
   { c: 4, sc: "find_node", f: 6, say: "archive bulundu, düğüm döndürülüyor; bulamasaydı nullptr dönerdi. Fonksiyon <b>const</b>: derleyici bu fonksiyonun sınıfın alanlarını değiştirmesine izin vermiyor. put ve find bu fonksiyonu ortak kullanıyor." },
   { c: 5, sc: "put_existing", f: 3, say: "<b>put</b> önce find_node ile bakıyor. Kelime zaten varsa sadece numarası değişiyor, burada 17'den 5'e; ikinci bir kayıt açılmıyor." },
   { c: 5, sc: "put_new", f: 4, say: "Kelime yeniyse önce gerekirse tablo büyütülüyor, sonra kelimenin kovası hesaplanıyor: data için 2. Kova büyümeden sonra hesaplanıyor, çünkü büyüme kova sayısını değiştirebilir." },
-  { c: 5, sc: "put_new", f: 6, say: "Yeni düğüm listenin <b>başına</b> ekleniyor: sabit süre, listenin sonuna yürümüyoruz. Sonra kelime sayacı bir artıyor." },
+  { c: 5, sc: "put_new", f: 6, lines: [210, 211], say: "Yeni düğüm listenin <b>başına</b> ekleniyor: sabit süre, listenin sonuna yürümüyoruz. Sonra kelime sayacı bir artıyor." },
   { c: 6, sc: "put_grow", f: 1, say: "Tablo ne zaman büyüyor? Yeni bir kelime gelince, kelime sayısı kova sayısına zaten ulaşmışsa. Burada 8 kovada 8 kelime var; 9. kelime eklenmeden hemen önce <b>grow</b> çağrılıyor ve tablo 16 kovaya çıkıyor." },
   { c: 6, sc: "grow", f: 10, opt: true, say: "grow iki kat büyük yeni bir dizi açıyor ve eski listelerdeki düğümleri tek tek taşıyor. Taşımadan önce next'i saklıyor; saklamasa eski listenin geri kalanını kaybederdi." },
   { c: 6, sc: "grow", f: 12, say: "Her düğümün kovası yeni kova sayısına göre yeniden hesaplanıyor ve düğüm yeni kovadaki listenin başına bağlanıyor. Kelimeler kopyalanmıyor, sadece işaretçiler değişiyor." },
@@ -26,11 +26,11 @@ const STEPS = [
   { c: 7, sc: "find", f: 6, opt: true, say: "Bulamazsa false döndürüyor ve result değişkenine hiç dokunmuyor; içindeki eski değer aynen kalıyor." },
   { c: 7, sc: "erase_middle", f: 6, say: "<b>erase</b> listeyi gezerken bir önceki düğümü <b>prev</b> değişkeninde tutuyor, çünkü tek yönlü bir listede geri gidemiyoruz." },
   { c: 7, sc: "erase_middle", f: 9, say: "Silinecek düğüm bulununca önceki düğüm onu atlayıp bir sonrakini gösteriyor. Silinen düğüm listenin ilkiyse kovanın kendisi bir sonrakini gösteriyor." },
-  { c: 7, sc: "erase_middle", f: 10, say: "Sonra düğüm ve kelimenin kopyası bellekten siliniyor, kelime sayacı bir azalıyor ve true dönüyor. Kelime yoksa erase false döndürüyor." },
+  { c: 7, sc: "erase_middle", f: 10, lines: [230, 231, 232], say: "Sonra düğüm ve kelimenin kopyası bellekten siliniyor, kelime sayacı bir azalıyor ve true dönüyor. Kelime yoksa erase false döndürüyor." },
   { c: 8, sc: "clear", f: 3, say: "<b>clear</b> her listenin her düğümünü siliyor. Bir düğümü silmeden önce sonrakinin adresini okuyor; silindikten sonra o bellek artık bizim değil. Kova hücrelerini tek tek nullptr yapmıyoruz; dizi zaten en sonda geri veriliyor." },
   { c: 8, sc: "clear", f: 12, lines: [251, 252, 253, 254], say: "Sonra diziyi geri veriyor ve alanları sıfırlıyor; nesne yeni oluşturulmuş gibi oluyor. Bu yüzden clear iki kez çağrılsa da sorun olmuyor." },
   { c: 8, sc: "dtor", f: 0, say: "Yıkıcı, yani destructor, sadece clear'ı çağırıyor: nesne yok edilirken bütün bellek geri veriliyor. Kopyalama da kapalı, iki nesne aynı düğümleri iki kez silmesin diye." },
-  { c: 9, slide: "complexity", say: "put, find ve erase ortalamada O(L), yani kelime uzunluğu kadar; L'yi sabit sayarsak O(1). En kötü durumda, bütün kelimeler aynı kovaya düşerse O(n·L). size O(1), clear O(n + kova sayısı). n log n değil: ağaç olsaydı her işlem O(log n), n işlem toplam O(n log n) olurdu; biz kovayı karşılaştırarak aramıyoruz, doğrudan hesaplıyoruz." },
+  { c: 9, slide: "complexity", say: "put, find ve erase ortalamada O(L), yani kelime uzunluğu kadar; L'yi sabit sayarsak O(1). En kötü durumda, bütün kelimeler aynı kovaya düşerse O(n·L). size O(1), clear O(n + kova sayısı). n log n değil: L'yi sabit sayarsak ağaçta her işlem O(log n), n işlem O(n log n) olurdu; bizde n işlem ortalamada O(n), çünkü kovayı karşılaştırarak aramıyoruz, doğrudan hesaplıyoruz." },
   { c: 10, slide: "summary", say: "Özetle: kelimeyi formülle sayıya çevirip o sayının gösterdiği kovadaki kısa listeye koyuyoruz; yeni kelime gelince kelime sayısı kova sayısına ulaşmışsa diziyi iki katına çıkarıyoruz. Kodumuz 20 resmî testin hepsini geçiyor. Teşekkürler, sorularınızı alabilirim." },
 ];
 
@@ -40,8 +40,8 @@ document.querySelectorAll("#code .cl").forEach(el => { const n = (CODE[+el.datas
 /* ================= presentation: state ================= */
 const KEY = "ff-sunum-v1";
 const st = { i: 0, short: true, notes: true, cfs: 15, line: null, lf: 0, lframes: [] };
-try { const s = JSON.parse(localStorage.getItem(KEY) || "{}"); ["short", "notes", "cfs"].forEach(k => { if (k in s) st[k] = s[k]; }); } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ short: st.short, notes: st.notes, cfs: st.cfs })); } catch (e) {} };
+try { const s = JSON.parse(sessionStorage.getItem(KEY) || "{}"); ["short", "notes", "cfs"].forEach(k => { if (k in s) st[k] = s[k]; }); } catch (e) {}
+const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify({ short: st.short, notes: st.notes, cfs: st.cfs })); } catch (e) {} };
 const vis = () => STEPS.map((s, i) => i).filter(i => !st.short || !STEPS[i].opt);
 const PKEY = "ff-sunum-pos";   // the current step survives a reload (F5) in the same tab, a new tab starts at 1
 try { const p = JSON.parse(sessionStorage.getItem(PKEY) || "null"); if (p && STEPS[p.i]) st.i = p.i; } catch (e) {}
@@ -53,8 +53,10 @@ const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)
 function centerRun(lines) {
   const els = lines.map(lineEl).filter(Boolean), box = $("code"); if (!els.length) return;
   const a = els[0].offsetTop - box.offsetTop, last = els[els.length - 1], b = last.offsetTop + last.offsetHeight - box.offsetTop;
-  const row = parseFloat(getComputedStyle(els[0]).lineHeight) || 22;
-  const top = Math.min((a + b) / 2 - box.clientHeight / 2, a - 2 * row);   // centred, but the first line keeps two rows above it
+  const row = parseFloat(getComputedStyle(els[0]).lineHeight) || 22, H = box.clientHeight;
+  // centred; the whole run stays inside the panel with up to two rows of margin; a run taller than the panel shows its start
+  const m = Math.max(0, Math.min(2 * row, (H - (b - a)) / 2));
+  const top = b - a + 2 * m <= H ? Math.min(Math.max((a + b) / 2 - H / 2, b + m - H), a - m) : a - row;
   box.scrollTo({ top: Math.max(0, top), left: 0, behavior: reduce ? "auto" : "smooth" });
 }
 function fitView() {
@@ -135,6 +137,7 @@ function enterLine(n, o = {}) {
   if (k < 0) k = fs.findIndex(f => f.lines.includes(n));
   st.lf = k >= 0 ? k : 0;
   closeMenu(); render();
+  if (getComputedStyle($("view")).overflow === "visible") $("linecard").scrollIntoView({ block: "start" });   // narrow layout: the card is above
 }
 function renderLine() {
   const n = st.line, I = info(n), raw = CODE[n - FIRST];
@@ -145,6 +148,7 @@ function renderLine() {
   if (I.t) h += `<div class="blk"><h3>Ne yapar</h3><p>${I.t}</p></div>`;
   if (I.y) h += `<div class="blk"><h3>Neden</h3><p>${I.y}</p></div>`;
   if (I.k) h += `<div class="ask"><b>Olası soru: ${I.k[0]}</b><span>${I.k[1]}</span></div>`;
+  if (I.k2) h += `<div class="ask"><b>Olası soru: ${I.k2[0]}</b><span>${I.k2[1]}</span></div>`;
   if (k >= 0) h += `<div class="secbox"><span class="sechead"><b>${SECS[k].name}</b> bölümü (${SECS[k].from}–${SECS[k].to}):</span><span>${SECS[k].s}</span>${SECS[k].cx ? `<span><b>Karmaşıklık / bellek:</b> ${SECS[k].cx}</span>` : ""}</div>`;
   $("linecard").innerHTML = h; $("linecard").scrollTop = 0;
   markLines("sel", [n]);
@@ -209,7 +213,7 @@ function full() {
 }
 $("b-prev").onclick = () => step(-1);
 $("b-next").onclick = () => step(+1);
-$("b-menu").onclick = e => { e.stopPropagation(); $("menu").hidden ? openMenu() : closeMenu(); };
+$("b-menu").onclick = e => { e.stopPropagation(); if (e.detail > 0) e.currentTarget.blur(); $("menu").hidden ? openMenu() : closeMenu(); };
 $("b-code").onclick = () => { const s = STEPS[st.i]; enterLine(s.sc ? framesOf(s.sc)[s.f].lines[0] || 202 : 202); };
 $("b-short").onclick = toggleShort;
 $("b-notes").onclick = toggleNotes;
@@ -217,6 +221,7 @@ $("b-small").onclick = () => font(-1);
 $("b-big").onclick = () => font(+1);
 $("b-full").onclick = full;
 $("prog").addEventListener("click", e => { const b = e.target.closest("button"); if (b) gotoChapter(+b.dataset.c); });
+document.addEventListener("pointerdown", e => { if (document.body.classList.contains("blank")) { e.preventDefault(); e.stopPropagation(); document.body.classList.remove("blank"); } }, true);
 document.addEventListener("click", e => {
   if (e.detail > 0) { const b = e.target.closest("button"); if (b) b.blur(); }   // after a mouse click, Enter/space go to the deck, not to that button
   if (!$("menu").hidden && !e.target.closest("#menu") && !e.target.closest("#b-menu")) closeMenu();
@@ -250,5 +255,5 @@ document.addEventListener("fullscreenchange", () => requestAnimationFrame(() => 
 
 document.documentElement.lang = "tr";
 render();
-window.__sunum = { STEPS, CHAPTERS, st, go, step, enterLine, render, vis, openMenu };
+window.__sunum = { STEPS, CHAPTERS, st, go, step, enterLine, render, vis, openMenu, renderFrame };
 })();
